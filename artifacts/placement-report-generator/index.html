@@ -1,0 +1,1567 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f4f2ed" />
+    <meta
+      name="description"
+      content="Create a polished placement report from role details, with image OCR and a ready-to-share PDF."
+    />
+    <meta property="og:title" content="Placement Report Generator" />
+    <meta
+      property="og:description"
+      content="Build a placement report with OCR-assisted entry and a styled PDF download."
+    />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Placement Report Generator</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --paper: #f4f2ed;
+        --surface: #fffefa;
+        --ink: #17251f;
+        --muted: #66736d;
+        --line: #e3e4dc;
+        --green: #174d3d;
+        --green-dark: #103d30;
+        --gold: #e7b341;
+        --gold-pale: #fff2cf;
+        --red: #990000;
+        --error: #b42318;
+        --success: #237a55;
+        --shadow: 0 18px 55px rgb(27 44 36 / 8%);
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(ellipse at 8% 0%, rgb(231 179 65 / 11%), transparent 31rem),
+          var(--paper);
+      }
+
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+      }
+
+      button {
+        cursor: pointer;
+      }
+
+      .shell {
+        width: min(1240px, calc(100% - 48px));
+        margin: 0 auto;
+        padding: 30px 0 64px;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 30px;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 11px;
+        color: var(--ink);
+        font-size: 13px;
+        font-weight: 750;
+        letter-spacing: 0.025em;
+      }
+
+      .brand-mark {
+        display: grid;
+        width: 35px;
+        height: 35px;
+        place-items: center;
+        border-radius: 11px;
+        color: #fff;
+        background: var(--green);
+      }
+
+      .brand-mark svg {
+        width: 19px;
+        height: 19px;
+      }
+
+      .privacy-note {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: #4e6259;
+        font-size: 12px;
+        font-weight: 650;
+      }
+
+      .privacy-note svg {
+        width: 15px;
+        height: 15px;
+        color: var(--success);
+      }
+
+      .hero {
+        position: relative;
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: end;
+        gap: 24px;
+        padding: 28px 0 33px;
+      }
+
+      .eyebrow {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin: 0 0 13px;
+        color: var(--green);
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      .eyebrow::before {
+        width: 21px;
+        height: 2px;
+        background: var(--gold);
+        content: "";
+      }
+
+      h1 {
+        max-width: 700px;
+        margin: 0;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: clamp(35px, 5vw, 56px);
+        font-weight: 500;
+        letter-spacing: -0.045em;
+        line-height: 1.04;
+      }
+
+      .hero-copy {
+        max-width: 590px;
+        margin: 17px 0 0;
+        color: var(--muted);
+        font-size: 15px;
+        line-height: 1.7;
+      }
+
+      .hero-stamp {
+        display: grid;
+        width: 88px;
+        height: 88px;
+        flex: 0 0 auto;
+        place-items: center;
+        border: 1px solid rgb(23 77 61 / 16%);
+        border-radius: 50%;
+        color: var(--green);
+        transform: rotate(-9deg);
+      }
+
+      .hero-stamp span {
+        max-width: 59px;
+        font-size: 9px;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        line-height: 1.45;
+        text-align: center;
+        text-transform: uppercase;
+      }
+
+      .workspace {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 300px;
+        align-items: start;
+        gap: 22px;
+      }
+
+      .form-card,
+      .summary-card {
+        border: 1px solid rgb(34 58 46 / 8%);
+        border-radius: 18px;
+        background: var(--surface);
+        box-shadow: var(--shadow);
+      }
+
+      .form-card {
+        padding: 9px 36px 34px;
+      }
+
+      .section {
+        padding: 28px 0 31px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .section:last-of-type {
+        border-bottom: 0;
+      }
+
+      .section-heading {
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+        margin-bottom: 23px;
+      }
+
+      .section-number {
+        display: grid;
+        width: 31px;
+        height: 31px;
+        flex: 0 0 auto;
+        place-items: center;
+        border-radius: 10px;
+        color: var(--green);
+        background: #edf3ef;
+        font-size: 12px;
+        font-weight: 800;
+      }
+
+      .section-heading h2 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 750;
+        letter-spacing: -0.025em;
+      }
+
+      .section-heading p {
+        margin: 5px 0 0;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.55;
+      }
+
+      .field-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px 17px;
+      }
+
+      .field {
+        min-width: 0;
+      }
+
+      .field.full {
+        grid-column: 1 / -1;
+      }
+
+      .field-label {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 8px;
+        color: #25362f;
+        font-size: 12px;
+        font-weight: 720;
+      }
+
+      .required-mark {
+        color: var(--red);
+      }
+
+      .optional {
+        color: #88938e;
+        font-size: 10px;
+        font-weight: 550;
+      }
+
+      .control {
+        display: block;
+        width: 100%;
+        min-height: 43px;
+        padding: 11px 13px;
+        border: 1px solid #d9ded8;
+        border-radius: 9px;
+        outline: 0;
+        color: var(--ink);
+        background: #fff;
+        font-size: 13px;
+        line-height: 1.5;
+        transition:
+          border-color 150ms ease,
+          box-shadow 150ms ease,
+          background 150ms ease;
+      }
+
+      .control::placeholder {
+        color: #a0aaa4;
+      }
+
+      .control:hover {
+        border-color: #abbab0;
+      }
+
+      .control:focus {
+        border-color: var(--green);
+        box-shadow: 0 0 0 3px rgb(23 77 61 / 11%);
+      }
+
+      .control[aria-invalid="true"] {
+        border-color: var(--error);
+        background: #fffafa;
+      }
+
+      textarea.control {
+        min-height: 110px;
+        resize: vertical;
+      }
+
+      textarea.control.compact {
+        min-height: 90px;
+      }
+
+      select.control {
+        padding-right: 34px;
+      }
+
+      .field-hint,
+      .field-error {
+        display: block;
+        margin: 6px 1px 0;
+        font-size: 11px;
+        line-height: 1.45;
+      }
+
+      .field-hint {
+        color: #7b8780;
+      }
+
+      .field-error {
+        min-height: 0;
+        color: var(--error);
+      }
+
+      .field-error:empty {
+        display: none;
+      }
+
+      .upload-zone {
+        position: relative;
+        display: grid;
+        min-height: 116px;
+        grid-template-columns: 38px 1fr auto;
+        align-items: center;
+        gap: 13px;
+        padding: 16px;
+        border: 1px dashed #b8c5bb;
+        border-radius: 11px;
+        background: #fbfcf9;
+        transition:
+          border-color 160ms ease,
+          background 160ms ease,
+          transform 160ms ease;
+      }
+
+      .upload-zone:hover,
+      .upload-zone.is-dragging {
+        border-color: var(--green);
+        background: #f2f7f3;
+      }
+
+      .upload-zone.is-dragging {
+        transform: scale(1.008);
+      }
+
+      .upload-icon {
+        display: grid;
+        width: 38px;
+        height: 38px;
+        place-items: center;
+        border-radius: 12px;
+        color: var(--green);
+        background: #e9f0eb;
+      }
+
+      .upload-icon svg {
+        width: 18px;
+        height: 18px;
+      }
+
+      .upload-copy strong {
+        display: block;
+        margin-bottom: 4px;
+        color: #26372f;
+        font-size: 12px;
+      }
+
+      .upload-copy span {
+        display: block;
+        color: #78847d;
+        font-size: 11px;
+        line-height: 1.5;
+      }
+
+      .upload-button {
+        min-height: 34px;
+        padding: 8px 11px;
+        border: 1px solid #d8dfd8;
+        border-radius: 8px;
+        color: var(--green);
+        background: #fff;
+        font-size: 11px;
+        font-weight: 750;
+        transition: background 150ms ease;
+      }
+
+      .upload-button:hover {
+        background: #edf3ef;
+      }
+
+      .upload-input {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        clip-path: inset(50%);
+      }
+
+      .upload-input:focus-visible + .upload-content .upload-button {
+        outline: 3px solid rgb(23 77 61 / 20%);
+      }
+
+      .upload-status {
+        min-height: 16px;
+        margin: 8px 1px 0;
+        color: #718078;
+        font-size: 11px;
+        line-height: 1.45;
+      }
+
+      .upload-status.is-error {
+        color: var(--error);
+      }
+
+      .upload-status.is-success {
+        color: var(--success);
+      }
+
+      .upload-status.is-loading {
+        color: var(--green);
+      }
+
+      .upload-working {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+      }
+
+      .spinner {
+        width: 13px;
+        height: 13px;
+        border: 2px solid rgb(23 77 61 / 20%);
+        border-top-color: var(--green);
+        border-radius: 50%;
+        animation: spin 700ms linear infinite;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .submit-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding-top: 23px;
+      }
+
+      .submit-note {
+        max-width: 280px;
+        margin: 0;
+        color: var(--muted);
+        font-size: 11px;
+        line-height: 1.5;
+      }
+
+      .primary-button {
+        display: inline-flex;
+        min-height: 47px;
+        flex: 0 0 auto;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 12px 17px;
+        border: 0;
+        border-radius: 10px;
+        color: #fff;
+        background: var(--green);
+        box-shadow: 0 7px 16px rgb(23 77 61 / 16%);
+        font-size: 12px;
+        font-weight: 760;
+        transition:
+          transform 160ms ease,
+          background 160ms ease,
+          box-shadow 160ms ease;
+      }
+
+      .primary-button:hover:not(:disabled) {
+        background: var(--green-dark);
+        box-shadow: 0 10px 21px rgb(23 77 61 / 20%);
+        transform: translateY(-1px);
+      }
+
+      .primary-button:focus-visible {
+        outline: 3px solid rgb(23 77 61 / 24%);
+        outline-offset: 3px;
+      }
+
+      .primary-button:disabled {
+        cursor: wait;
+        opacity: 0.72;
+      }
+
+      .primary-button svg {
+        width: 16px;
+        height: 16px;
+      }
+
+      .form-message {
+        display: none;
+        margin: 17px 0 0;
+        padding: 11px 13px;
+        border-radius: 9px;
+        color: var(--error);
+        background: #fff0ee;
+        font-size: 12px;
+        line-height: 1.5;
+      }
+
+      .form-message.is-visible {
+        display: block;
+      }
+
+      .form-message.is-success {
+        color: #1d6948;
+        background: #edf7f0;
+      }
+
+      .aside {
+        position: sticky;
+        top: 20px;
+        display: grid;
+        gap: 15px;
+      }
+
+      .summary-card {
+        padding: 21px;
+      }
+
+      .summary-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 19px;
+      }
+
+      .summary-top h2 {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 760;
+        letter-spacing: -0.02em;
+      }
+
+      .summary-top p {
+        margin: 5px 0 0;
+        color: var(--muted);
+        font-size: 11px;
+      }
+
+      .progress-value {
+        color: var(--green);
+        font-size: 12px;
+        font-weight: 800;
+      }
+
+      .progress-track {
+        height: 6px;
+        overflow: hidden;
+        border-radius: 99px;
+        background: #e9ede8;
+      }
+
+      .progress-fill {
+        width: 0;
+        height: 100%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, var(--green), #5b9874);
+        transition: width 220ms ease;
+      }
+
+      .checklist {
+        display: grid;
+        gap: 12px;
+        margin: 18px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .checklist li {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        color: #68766f;
+        font-size: 11px;
+        line-height: 1.4;
+        transition: color 150ms ease;
+      }
+
+      .checkmark {
+        display: grid;
+        width: 17px;
+        height: 17px;
+        flex: 0 0 auto;
+        place-items: center;
+        border: 1px solid #d6ded8;
+        border-radius: 50%;
+        color: transparent;
+        background: #fff;
+        font-size: 10px;
+        font-weight: 850;
+        transition:
+          color 150ms ease,
+          background 150ms ease,
+          border-color 150ms ease;
+      }
+
+      .checklist li.is-done {
+        color: #285a43;
+      }
+
+      .checklist li.is-done .checkmark {
+        border-color: #d8ebdd;
+        color: #237a55;
+        background: #e8f4eb;
+      }
+
+      .pdf-preview {
+        position: relative;
+        overflow: hidden;
+        min-height: 186px;
+        padding: 17px;
+        border: 1px solid rgb(23 77 61 / 9%);
+        border-radius: 14px;
+        background:
+          radial-gradient(ellipse at 94% 4%, rgb(231 179 65 / 19%), transparent 10rem),
+          #f9f7f0;
+      }
+
+      .preview-label {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        color: #69756e;
+        font-size: 9px;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+
+      .preview-file {
+        display: grid;
+        width: 33px;
+        height: 33px;
+        place-items: center;
+        border-radius: 9px;
+        color: var(--green);
+        background: #e7eee8;
+      }
+
+      .preview-file svg {
+        width: 17px;
+        height: 17px;
+      }
+
+      .preview-company {
+        overflow: hidden;
+        margin: 17px 0 10px;
+        color: var(--red);
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 18px;
+        font-weight: 700;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .preview-line {
+        height: 4px;
+        margin: 6px 0;
+        border-radius: 3px;
+        background: #dfe4dc;
+      }
+
+      .preview-line.short {
+        width: 68%;
+      }
+
+      .preview-section {
+        margin: 13px 0 7px;
+        color: #bf8e1d;
+        font-size: 10px;
+        font-weight: 800;
+      }
+
+      .preview-foot {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin-top: 15px;
+        color: #68766f;
+        font-size: 10px;
+      }
+
+      .preview-foot svg {
+        width: 13px;
+        height: 13px;
+        color: var(--success);
+      }
+
+      .help-card {
+        padding: 17px 19px;
+        border: 1px solid rgb(231 179 65 / 35%);
+        border-radius: 14px;
+        background: #fff7e3;
+      }
+
+      .help-card h3 {
+        margin: 0 0 7px;
+        color: #4a4028;
+        font-size: 12px;
+        font-weight: 780;
+      }
+
+      .help-card p {
+        margin: 0;
+        color: #756b54;
+        font-size: 11px;
+        line-height: 1.6;
+      }
+
+      .footer-note {
+        padding-top: 22px;
+        color: #829087;
+        font-size: 10px;
+        line-height: 1.6;
+        text-align: center;
+      }
+
+      @media (max-width: 900px) {
+        .workspace {
+          grid-template-columns: minmax(0, 1fr) 260px;
+          gap: 16px;
+        }
+
+        .form-card {
+          padding-right: 25px;
+          padding-left: 25px;
+        }
+      }
+
+      @media (max-width: 740px) {
+        .shell {
+          width: min(100% - 30px, 590px);
+          padding-top: 18px;
+        }
+
+        .topbar {
+          padding-bottom: 18px;
+        }
+
+        .privacy-note {
+          font-size: 0;
+        }
+
+        .privacy-note svg {
+          width: 18px;
+          height: 18px;
+        }
+
+        .hero {
+          grid-template-columns: 1fr;
+          padding: 22px 0 24px;
+        }
+
+        .hero-stamp {
+          display: none;
+        }
+
+        .hero-copy {
+          margin-top: 13px;
+          font-size: 14px;
+        }
+
+        .workspace {
+          grid-template-columns: 1fr;
+        }
+
+        .aside {
+          position: static;
+          grid-template-columns: 1fr 1fr;
+        }
+
+        .summary-card {
+          grid-column: 1 / -1;
+        }
+
+        .pdf-preview {
+          min-height: 175px;
+        }
+      }
+
+      @media (max-width: 520px) {
+        .form-card {
+          padding: 3px 18px 24px;
+          border-radius: 14px;
+        }
+
+        .section {
+          padding: 24px 0;
+        }
+
+        .field-grid {
+          grid-template-columns: 1fr;
+          gap: 17px;
+        }
+
+        .field.full {
+          grid-column: auto;
+        }
+
+        .upload-zone {
+          grid-template-columns: 34px 1fr;
+          gap: 10px;
+          padding: 13px;
+        }
+
+        .upload-icon {
+          width: 34px;
+          height: 34px;
+        }
+
+        .upload-button {
+          grid-column: 2;
+          justify-self: start;
+        }
+
+        .submit-row {
+          align-items: stretch;
+          flex-direction: column;
+        }
+
+        .submit-note {
+          max-width: none;
+        }
+
+        .primary-button {
+          width: 100%;
+        }
+
+        .aside {
+          grid-template-columns: 1fr;
+        }
+
+        .summary-card {
+          grid-column: auto;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          scroll-behavior: auto !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div class="brand" aria-label="Placement desk">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M5 18.5V5.5h8.2a4.2 4.2 0 0 1 0 8.4H9.1" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              <path d="m13 15 5.5 4M9.2 13.9 5 18.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+          </span>
+          <span>PLACEMENT DESK</span>
+        </div>
+        <div class="privacy-note">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M10 2.5 16 5v4.2c0 3.7-2.5 6.6-6 8.3-3.5-1.7-6-4.6-6-8.3V5l6-2.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+            <path d="m7.5 9.8 1.7 1.7 3.5-3.7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          Images and report are not stored
+        </div>
+      </header>
+
+      <section class="hero" aria-labelledby="page-title">
+        <div>
+          <p class="eyebrow">Career services · Report builder</p>
+          <h1 id="page-title">Make every opportunity clear.</h1>
+          <p class="hero-copy">
+            Bring the role, selection process, and compensation into one polished
+            placement report. Upload an image to extract details automatically.
+          </p>
+        </div>
+        <div class="hero-stamp" aria-hidden="true">
+          <span>Prepared for your next placement drive</span>
+        </div>
+      </section>
+
+      <div class="workspace">
+        <form class="form-card" id="report-form" novalidate>
+          <section class="section" aria-labelledby="org-heading">
+            <div class="section-heading">
+              <span class="section-number">01</span>
+              <div>
+                <h2 id="org-heading">Organisation</h2>
+                <p>Start with the company and a little context.</p>
+              </div>
+            </div>
+            <div class="field-grid">
+              <div class="field full">
+                <label class="field-label" for="company_name">
+                  <span>Company name <span class="required-mark">*</span></span>
+                </label>
+                <input class="control" id="company_name" name="company_name" maxlength="200" placeholder="e.g. Northstar Systems" required data-required />
+                <span class="field-error" id="company_name-error" aria-live="polite"></span>
+              </div>
+              <div class="field">
+                <label class="field-label" for="location">
+                  <span>Location <span class="required-mark">*</span></span>
+                </label>
+                <input class="control" id="location" name="location" maxlength="200" placeholder="City, state or remote" required data-required />
+                <span class="field-error" id="location-error" aria-live="polite"></span>
+              </div>
+              <div class="field">
+                <label class="field-label" for="departments">
+                  <span>Open for departments <span class="required-mark">*</span></span>
+                </label>
+                <input class="control" id="departments" name="departments" maxlength="1200" placeholder="e.g. CSE, ECE, Mechanical" required data-required />
+                <span class="field-error" id="departments-error" aria-live="polite"></span>
+              </div>
+              <div class="field full">
+                <label class="field-label" for="about_organisation">
+                  <span>About the organisation <span class="required-mark">*</span></span>
+                </label>
+                <textarea class="control compact" id="about_organisation" name="about_organisation" maxlength="12000" placeholder="A concise introduction to the organisation, its work, and its team." required data-required></textarea>
+                <span class="field-error" id="about_organisation-error" aria-live="polite"></span>
+              </div>
+            </div>
+          </section>
+
+          <section class="section" aria-labelledby="role-heading">
+            <div class="section-heading">
+              <span class="section-number">02</span>
+              <div>
+                <h2 id="role-heading">Role &amp; description</h2>
+                <p>Set out what the candidate will do and where.</p>
+              </div>
+            </div>
+            <div class="field-grid">
+              <div class="field full">
+                <label class="field-label" for="profile">
+                  <span>Profile / role name <span class="required-mark">*</span></span>
+                </label>
+                <input class="control" id="profile" name="profile" maxlength="200" placeholder="e.g. Graduate Software Engineer" required data-required />
+                <span class="field-error" id="profile-error" aria-live="polite"></span>
+              </div>
+              <div class="field full">
+                <label class="field-label" for="job_description">
+                  <span>Job description <span class="required-mark">*</span></span>
+                </label>
+                <textarea class="control" id="job_description" name="job_description" maxlength="18000" placeholder="Responsibilities, qualifications, and the skills the role needs." required data-required></textarea>
+                <span class="field-error" id="job_description-error" aria-live="polite"></span>
+              </div>
+              <div class="field full">
+                <div class="upload-zone" data-upload-zone="job_description">
+                  <input class="upload-input" id="job-image" type="file" accept="image/png,image/jpeg,image/webp,image/tiff,image/bmp" />
+                  <div class="upload-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none">
+                      <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14.5v3A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5v-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </div>
+                  <div class="upload-copy">
+                    <strong>Drop a job description image</strong>
+                    <span>PNG, JPG, WEBP, TIFF or BMP · up to 10 MB</span>
+                  </div>
+                  <button class="upload-button" type="button" data-browse="job-image">Choose image</button>
+                </div>
+                <p class="upload-status" id="job-image-status" aria-live="polite"></p>
+              </div>
+              <div class="field full">
+                <label class="field-label" for="shortlisting_process">
+                  <span>Shortlisting process <span class="required-mark">*</span></span>
+                </label>
+                <textarea class="control compact" id="shortlisting_process" name="shortlisting_process" maxlength="12000" placeholder="Describe eligibility checks, application screening, or other shortlist criteria." required data-required></textarea>
+                <span class="field-error" id="shortlisting_process-error" aria-live="polite"></span>
+              </div>
+            </div>
+          </section>
+
+          <section class="section" aria-labelledby="process-heading">
+            <div class="section-heading">
+              <span class="section-number">03</span>
+              <div>
+                <h2 id="process-heading">Selection process</h2>
+                <p>Give candidates a clear view of the steps ahead.</p>
+              </div>
+            </div>
+            <div class="field-grid">
+              <div class="field">
+                <label class="field-label" for="cgpa_cutoff">
+                  <span>CGPA cutoff <span class="required-mark">*</span></span>
+                </label>
+                <input class="control" id="cgpa_cutoff" name="cgpa_cutoff" maxlength="120" placeholder="e.g. 7.0 / 10 or no cutoff" required data-required />
+                <span class="field-error" id="cgpa_cutoff-error" aria-live="polite"></span>
+              </div>
+              <div class="field">
+                <label class="field-label" for="interview_rounds">
+                  <span>Number of interview rounds <span class="required-mark">*</span></span>
+                </label>
+                <input class="control" id="interview_rounds" name="interview_rounds" type="number" min="0" max="20" step="1" inputmode="numeric" placeholder="e.g. 2" required data-required />
+                <span class="field-error" id="interview_rounds-error" aria-live="polite"></span>
+              </div>
+              <div class="field">
+                <label class="field-label" for="test_required">
+                  <span>Test <span class="required-mark">*</span></span>
+                </label>
+                <select class="control" id="test_required" name="test_required" required data-required>
+                  <option value="">Choose yes or no</option>
+                  <option value="Yes">Yes</option>
+                  <option value="No">No</option>
+                </select>
+                <span class="field-error" id="test_required-error" aria-live="polite"></span>
+              </div>
+              <div class="field">
+                <label class="field-label" for="gd_required">
+                  <span>Group discussion (GD) <span class="required-mark">*</span></span>
+                </label>
+                <select class="control" id="gd_required" name="gd_required" required data-required>
+                  <option value="">Choose yes or no</option>
+                  <option value="Yes">Yes</option>
+                  <option value="No">No</option>
+                </select>
+                <span class="field-error" id="gd_required-error" aria-live="polite"></span>
+              </div>
+            </div>
+          </section>
+
+          <section class="section" aria-labelledby="details-heading">
+            <div class="section-heading">
+              <span class="section-number">04</span>
+              <div>
+                <h2 id="details-heading">Test &amp; interview details</h2>
+                <p>Share what candidates should expect at each stage.</p>
+              </div>
+            </div>
+            <div class="field-grid">
+              <div class="field">
+                <label class="field-label" for="online_assessment">
+                  <span>Online assessment</span>
+                  <span class="optional">If applicable</span>
+                </label>
+                <textarea class="control compact" id="online_assessment" name="online_assessment" maxlength="6000" placeholder="Platform, duration, sections, or scoring details."></textarea>
+                <span class="field-error" id="online_assessment-error" aria-live="polite"></span>
+              </div>
+              <div class="field">
+                <label class="field-label" for="written_test_details">
+                  <span>Written test breakdown / PYQs</span>
+                  <span class="optional">If applicable</span>
+                </label>
+                <textarea class="control compact" id="written_test_details" name="written_test_details" maxlength="8000" placeholder="Topics, format, question types, or previous-year questions."></textarea>
+                <span class="field-error" id="written_test_details-error" aria-live="polite"></span>
+              </div>
+              <div class="field full">
+                <div class="upload-zone" data-upload-zone="written_test_details">
+                  <input class="upload-input" id="test-image" type="file" accept="image/png,image/jpeg,image/webp,image/tiff,image/bmp" />
+                  <div class="upload-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none">
+                      <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14.5v3A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5v-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </div>
+                  <div class="upload-copy">
+                    <strong>Drop a test or assessment image</strong>
+                    <span>Extracted text will be added to written test details.</span>
+                  </div>
+                  <button class="upload-button" type="button" data-browse="test-image">Choose image</button>
+                </div>
+                <p class="upload-status" id="test-image-status" aria-live="polite"></p>
+              </div>
+              <div class="field full">
+                <label class="field-label" for="interview_details">
+                  <span>Interview <span class="required-mark">*</span></span>
+                </label>
+                <textarea class="control compact" id="interview_details" name="interview_details" maxlength="8000" placeholder="Interview format, topics, panel details, and any group discussion stage."></textarea>
+                <span class="field-hint">Required when there is at least one interview round or a GD.</span>
+                <span class="field-error" id="interview_details-error" aria-live="polite"></span>
+              </div>
+              <div class="field full">
+                <p class="field-hint" id="test-details-hint">
+                  When Test is Yes, add details in Online assessment or Written test breakdown / PYQs.
+                </p>
+                <span class="field-error" id="test-details-error" aria-live="polite"></span>
+              </div>
+            </div>
+          </section>
+
+          <section class="section" aria-labelledby="compensation-heading">
+            <div class="section-heading">
+              <span class="section-number">05</span>
+              <div>
+                <h2 id="compensation-heading">Compensation &amp; notes</h2>
+                <p>Close with the offer and any useful advice.</p>
+              </div>
+            </div>
+            <div class="field-grid">
+              <div class="field full">
+                <label class="field-label" for="compensation">
+                  <span>Compensation <span class="required-mark">*</span></span>
+                </label>
+                <input class="control" id="compensation" name="compensation" maxlength="500" placeholder="e.g. ₹12 LPA CTC, including fixed and variable components" required data-required />
+                <span class="field-error" id="compensation-error" aria-live="polite"></span>
+              </div>
+              <div class="field full">
+                <label class="field-label" for="suggestions">
+                  <span>Suggestions for candidates</span>
+                  <span class="optional">Optional</span>
+                </label>
+                <textarea class="control compact" id="suggestions" name="suggestions" maxlength="6000" placeholder="Preparation tips, resources, or practical advice for applicants."></textarea>
+                <span class="field-error" id="suggestions-error" aria-live="polite"></span>
+              </div>
+            </div>
+          </section>
+
+          <div class="submit-row">
+            <p class="submit-note">
+              Required fields are marked with an asterisk. You can review and edit
+              all OCR text before creating the PDF.
+            </p>
+            <button class="primary-button" id="generate-button" type="submit">
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M10 2.5v10m0 0 3.4-3.4M10 12.5 6.6 9.1M4 13.5v2A1.5 1.5 0 0 0 5.5 17h9a1.5 1.5 0 0 0 1.5-1.5v-2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span>Generate &amp; Download PDF</span>
+            </button>
+          </div>
+          <p class="form-message" id="form-message" role="status" aria-live="polite"></p>
+        </form>
+
+        <aside class="aside" aria-label="Report status and preview">
+          <section class="summary-card">
+            <div class="summary-top">
+              <div>
+                <h2>Report checklist</h2>
+                <p id="progress-copy">A few details to get started</p>
+              </div>
+              <span class="progress-value" id="progress-value">0%</span>
+            </div>
+            <div class="progress-track" role="progressbar" aria-label="Required fields completed" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div class="progress-fill" id="progress-fill"></div>
+            </div>
+            <ul class="checklist">
+              <li data-check="organisation"><span class="checkmark">✓</span>Organisation details</li>
+              <li data-check="role"><span class="checkmark">✓</span>Role &amp; job description</li>
+              <li data-check="process"><span class="checkmark">✓</span>Selection process</li>
+              <li data-check="details"><span class="checkmark">✓</span>Assessment details</li>
+              <li data-check="compensation"><span class="checkmark">✓</span>Compensation &amp; notes</li>
+            </ul>
+          </section>
+
+          <section class="pdf-preview" aria-label="PDF style preview">
+            <div class="preview-label">
+              <span>PDF style preview</span>
+              <span class="preview-file" aria-hidden="true">
+                <svg viewBox="0 0 20 20" fill="none">
+                  <path d="M5 2.5h6l4 4v10A1.5 1.5 0 0 1 13.5 18h-8A1.5 1.5 0 0 1 4 16.5v-12A2 2 0 0 1 6 2.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+                  <path d="M11 2.8v4h3.7M7 11h6M7 14h6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+                </svg>
+              </span>
+            </div>
+            <p class="preview-company" id="preview-company">Company name</p>
+            <div class="preview-line"></div>
+            <div class="preview-line short"></div>
+            <p class="preview-section">Position details</p>
+            <div class="preview-line"></div>
+            <div class="preview-line short"></div>
+            <div class="preview-foot">
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="m3 8.2 3.1 3.1L13 4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span>Formatted and ready to share</span>
+            </div>
+          </section>
+
+          <section class="help-card">
+            <h3>Make OCR work better</h3>
+            <p>
+              Use a clear, upright image with readable text. OCR results are a
+              starting point—check the extracted content before downloading.
+            </p>
+          </section>
+        </aside>
+      </div>
+
+      <footer class="footer-note">
+        Built for clear, consistent placement communication. Your form contents
+        are processed only when you request a PDF.
+      </footer>
+    </main>
+
+    <script>
+      (() => {
+        const form = document.getElementById("report-form");
+        const submitButton = document.getElementById("generate-button");
+        const formMessage = document.getElementById("form-message");
+        const requiredFields = [...form.querySelectorAll("[data-required]")];
+        const checklistGroups = ["organisation", "role", "process", "details", "compensation"];
+        const countProgress = document.querySelector('[role="progressbar"]');
+        const progressFill = document.getElementById("progress-fill");
+        const progressValue = document.getElementById("progress-value");
+        const progressCopy = document.getElementById("progress-copy");
+        const companyName = document.getElementById("company_name");
+        const testDetailsError = document.getElementById("test-details-error");
+        const interviewDetails = document.getElementById("interview_details");
+        const interviewDetailsError = document.getElementById("interview_details-error");
+
+        const valueOf = (name) => (form.elements.namedItem(name)?.value || "").trim();
+        const isRequiredComplete = (field) => {
+          if (field.type === "number") {
+            return field.value !== "" && field.validity.valid;
+          }
+          return String(field.value || "").trim().length > 0 && field.validity.valid;
+        };
+
+        function setFieldError(field, message) {
+          field.setAttribute("aria-invalid", message ? "true" : "false");
+          const error = document.getElementById(`${field.id}-error`);
+          if (error) error.textContent = message;
+        }
+
+        function validateField(field) {
+          let message = "";
+          const value = String(field.value || "").trim();
+          if (field.required && !value) {
+            message = "This field is required.";
+          } else if (field.type === "number" && value && !field.validity.valid) {
+            message = "Enter a whole number from 0 to 20.";
+          } else if (field.maxLength > 0 && value.length > field.maxLength) {
+            message = `Use ${field.maxLength.toLocaleString()} characters or fewer.`;
+          }
+          setFieldError(field, message);
+          return !message;
+        }
+
+        function validateConditionalDetails() {
+          let valid = true;
+          const needsTestDetails = valueOf("test_required") === "Yes";
+          const hasTestDetails = Boolean(valueOf("online_assessment") || valueOf("written_test_details"));
+          testDetailsError.textContent =
+            needsTestDetails && !hasTestDetails
+              ? "Add online assessment or written test details when Test is Yes."
+              : "";
+
+          const interviewCount = Number(valueOf("interview_rounds") || 0);
+          const needsInterviewDetails =
+            interviewCount > 0 || valueOf("gd_required") === "Yes";
+          const hasInterviewDetails = Boolean(valueOf("interview_details"));
+          const interviewError =
+            needsInterviewDetails && !hasInterviewDetails
+              ? "Add interview or group discussion details for the selected process."
+              : "";
+          interviewDetailsError.textContent = interviewError;
+          interviewDetails.setAttribute("aria-invalid", interviewError ? "true" : "false");
+          valid = !(needsTestDetails && !hasTestDetails) && !interviewError;
+          return valid;
+        }
+
+        function groupComplete(groupName) {
+          const fields = [...form.querySelectorAll(`[name]`)].filter((field) => {
+            const group = {
+              organisation: ["company_name", "location", "departments", "about_organisation"],
+              role: ["profile", "job_description", "shortlisting_process"],
+              process: ["cgpa_cutoff", "interview_rounds", "test_required", "gd_required"],
+              details: ["online_assessment", "written_test_details", "interview_details"],
+              compensation: ["compensation", "suggestions"],
+            }[groupName];
+            return group?.includes(field.name);
+          });
+
+          if (groupName === "details") {
+            const processChoicesComplete =
+              ["Yes", "No"].includes(valueOf("test_required")) &&
+              ["Yes", "No"].includes(valueOf("gd_required")) &&
+              isRequiredComplete(form.elements.namedItem("interview_rounds"));
+            const testOk =
+              valueOf("test_required") !== "Yes" ||
+              Boolean(valueOf("online_assessment") || valueOf("written_test_details"));
+            const interviewOk =
+              (Number(valueOf("interview_rounds") || 0) === 0 &&
+                valueOf("gd_required") !== "Yes") ||
+              Boolean(valueOf("interview_details"));
+            return processChoicesComplete && testOk && interviewOk;
+          }
+          return fields.every((field) => {
+            if (field.name === "suggestions") return true;
+            return isRequiredComplete(field);
+          });
+        }
+
+        function updateProgress() {
+          const completed = checklistGroups.filter(groupComplete).length;
+          const percent = Math.round((completed / checklistGroups.length) * 100);
+          progressFill.style.width = `${percent}%`;
+          progressValue.textContent = `${percent}%`;
+          countProgress.setAttribute("aria-valuenow", String(percent));
+          progressCopy.textContent =
+            percent === 100 ? "Required fields are complete" : `${checklistGroups.length - completed} sections left`;
+
+          for (const groupName of checklistGroups) {
+            const item = document.querySelector(`[data-check="${groupName}"]`);
+            item.classList.toggle("is-done", groupComplete(groupName));
+          }
+
+          const company = valueOf("company_name");
+          document.getElementById("preview-company").textContent = company || "Company name";
+        }
+
+        for (const field of requiredFields) {
+          field.addEventListener("input", () => {
+            if (field.getAttribute("aria-invalid") === "true") validateField(field);
+            updateProgress();
+          });
+          field.addEventListener("change", () => {
+            validateField(field);
+            updateProgress();
+          });
+          field.addEventListener("blur", () => validateField(field));
+        }
+        for (const name of ["online_assessment", "written_test_details", "interview_details"]) {
+          const field = form.elements.namedItem(name);
+          field.addEventListener("input", () => {
+            validateConditionalDetails();
+            updateProgress();
+          });
+        }
+        form.elements.namedItem("test_required").addEventListener("change", () => {
+          validateConditionalDetails();
+          updateProgress();
+        });
+        form.elements.namedItem("gd_required").addEventListener("change", () => {
+          validateConditionalDetails();
+          updateProgress();
+        });
+
+        function showMessage(text, isSuccess = false) {
+          formMessage.textContent = text;
+          formMessage.classList.toggle("is-visible", Boolean(text));
+          formMessage.classList.toggle("is-success", isSuccess);
+        }
+
+        function validateForm() {
+          let valid = true;
+          for (const field of requiredFields) {
+            if (!validateField(field)) {
+              valid = false;
+            }
+          }
+          if (!validateConditionalDetails()) valid = false;
+          if (!valid) {
+            showMessage("Check the highlighted fields before generating your report.");
+            const firstInvalid = form.querySelector('[aria-invalid="true"]');
+            firstInvalid?.focus({ preventScroll: true });
+            firstInvalid?.scrollIntoView({ behavior: "smooth", block: "center" });
+          }
+          return valid;
+        }
+
+        form.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          showMessage("");
+          if (!validateForm()) return;
+
+          const payload = {
+            company_name: valueOf("company_name"),
+            profile: valueOf("profile"),
+            location: valueOf("location"),
+            departments: valueOf("departments"),
+            about_organisation: valueOf("about_organisation"),
+            job_description: valueOf("job_description"),
+            shortlisting_process: valueOf("shortlisting_process"),
+            cgpa_cutoff: valueOf("cgpa_cutoff"),
+            test_required: valueOf("test_required"),
+            gd_required: valueOf("gd_required"),
+            interview_rounds: Number(valueOf("interview_rounds")),
+            online_assessment: valueOf("online_assessment"),
+            written_test_details: valueOf("written_test_details"),
+            interview_details: valueOf("interview_details"),
+            suggestions: valueOf("suggestions"),
+            compensation: valueOf("compensation"),
+          };
+
+          submitButton.disabled = true;
+          submitButton.innerHTML = '<span class="spinner" aria-hidden="true"></span><span>Preparing your PDF…</span>';
+          try {
+            const response = await fetch("/reports/pdf", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Accept: "application/pdf, application/json" },
+              body: JSON.stringify(payload),
+            });
+            if (!response.ok) {
+              const result = await response.json().catch(() => ({}));
+              const detail = Array.isArray(result.detail)
+                ? result.detail.map((item) => item.msg).join(" ")
+                : result.detail;
+              throw new Error(detail || "The report could not be generated. Please try again.");
+            }
+
+            const pdfBlob = await response.blob();
+            const companySlug = payload.company_name
+              .toLowerCase()
+              .replace(/[^a-z0-9]+/g, "-")
+              .replace(/^-|-$/g, "")
+              .slice(0, 60) || "company";
+            const downloadUrl = URL.createObjectURL(pdfBlob);
+            const link = document.createElement("a");
+            link.href = downloadUrl;
+            link.download = `${companySlug}-placement-report.pdf`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+            showMessage("Your placement report is ready and has been downloaded.", true);
+          } catch (error) {
+            showMessage(error instanceof Error ? error.message : "The report could not be generated. Please try again.");
+          } finally {
+            submitButton.disabled = false;
+            submitButton.innerHTML = '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 2.5v10m0 0 3.4-3.4M10 12.5 6.6 9.1M4 13.5v2A1.5 1.5 0 0 0 5.5 17h9a1.5 1.5 0 0 0 1.5-1.5v-2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Generate &amp; Download PDF</span>';
+          }
+        });
+
+        function setUploadStatus(element, message, kind = "") {
+          element.className = `upload-status${kind ? ` is-${kind}` : ""}`;
+          element.textContent = message;
+        }
+
+        async function uploadForOcr(file, inputId, destinationId, purpose) {
+          const status = document.getElementById(`${inputId}-status`);
+          const field = document.getElementById(destinationId);
+          if (!file) return;
+          if (file.type && !file.type.startsWith("image/")) {
+            setUploadStatus(status, "Choose an image file to run OCR.", "error");
+            return;
+          }
+          if (file.size > 10 * 1024 * 1024) {
+            setUploadStatus(status, "This image is over 10 MB. Choose a smaller file.", "error");
+            return;
+          }
+
+          setUploadStatus(
+            status,
+            "",
+            "loading",
+          );
+          status.innerHTML = '<span class="upload-working"><span class="spinner" aria-hidden="true"></span><span>Reading image text…</span></span>';
+          const body = new FormData();
+          body.append("file", file);
+          body.append("purpose", purpose);
+          try {
+            const response = await fetch("/ocr", { method: "POST", body });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) {
+              throw new Error(result.detail || "OCR could not read this image.");
+            }
+            const extracted = String(result.text || "").trim();
+            if (!extracted) {
+              throw new Error("No readable text was found. Try a clearer, higher-resolution image.");
+            }
+            field.value = field.value.trim()
+              ? `${field.value.trim()}\n\n${extracted}`
+              : extracted;
+            field.dispatchEvent(new Event("input", { bubbles: true }));
+            setUploadStatus(
+              status,
+              `Added ${result.characters.toLocaleString()} characters from ${file.name}. Review the text above.`,
+              "success",
+            );
+          } catch (error) {
+            setUploadStatus(
+              status,
+              error instanceof Error ? error.message : "OCR could not read this image.",
+              "error",
+            );
+          }
+        }
+
+        const uploadConfig = [
+          { input: "job-image", destination: "job_description", purpose: "job-description" },
+          { input: "test-image", destination: "written_test_details", purpose: "test-details" },
+        ];
+
+        for (const config of uploadConfig) {
+          const input = document.getElementById(config.input);
+          const zone = document.querySelector(`[data-upload-zone="${config.destination}"]`);
+          const status = document.getElementById(`${config.input}-status`);
+          input.addEventListener("change", () => {
+            uploadForOcr(input.files?.[0], config.input, config.destination, config.purpose);
+            input.value = "";
+          });
+          document.querySelector(`[data-browse="${config.input}"]`).addEventListener("click", () => input.click());
+          for (const eventName of ["dragenter", "dragover"]) {
+            zone.addEventListener(eventName, (event) => {
+              event.preventDefault();
+              zone.classList.add("is-dragging");
+            });
+          }
+          for (const eventName of ["dragleave", "drop"]) {
+            zone.addEventListener(eventName, (event) => {
+              event.preventDefault();
+              zone.classList.remove("is-dragging");
+            });
+          }
+          zone.addEventListener("drop", (event) => {
+            const file = event.dataTransfer?.files?.[0];
+            if (file) uploadForOcr(file, config.input, config.destination, config.purpose);
+          });
+          zone.addEventListener("click", (event) => {
+            if (event.target.closest("button")) return;
+            input.click();
+          });
+          zone.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") input.click();
+          });
+          zone.setAttribute("role", "button");
+          zone.setAttribute("tabindex", "0");
+          zone.setAttribute("aria-label", config.purpose === "job-description" ? "Upload a job description image for OCR" : "Upload a test image for OCR");
+        }
+
+        companyName.addEventListener("input", updateProgress);
+        updateProgress();
+      })();
+    </script>
+  </body>
+</html>

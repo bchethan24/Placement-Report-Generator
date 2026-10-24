@@ -1,0 +1,23 @@
+kind = "web"
+previewPath = "/"
+title = "Placement Report Generator"
+description = "A FastAPI web app for creating placement reports from structured job details, with image OCR and downloadable branded PDFs."
+version = "1.0.0"
+id = "artifacts/placement-report-generator"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 19406
+
+[services.development]
+run = "pnpm --filter @workspace/placement-report-generator run dev"
+
+[services.production]
+build = [ "uv", "sync", "--no-dev", "--no-install-project" ]
+run = "uv run --project . --no-sync python -m uvicorn app:app --app-dir artifacts/placement-report-generator --host 0.0.0.0 --port $PORT"
+
+[services.env]
+PORT = "19406"
+BASE_PATH = "/"

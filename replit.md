@@ -1,20 +1,24 @@
-# [Project name]
+# Placement Report Generator
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A FastAPI app for creating placement reports from role details, extracting text from uploaded images, and downloading styled PDFs.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
+- `pnpm --filter @workspace/placement-report-generator run dev` — run the FastAPI web app
+- `pnpm --filter @workspace/placement-report-generator run build` — sync Python dependencies for production
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- Python packages are listed in `requirements.txt` and `pyproject.toml`; the runtime also requires the Nix `tesseract` binary.
 
 ## Stack
 
-- pnpm workspaces, Node.js 24, TypeScript 5.9
-- API: Express 5
+- pnpm workspaces, Node.js 24, TypeScript 5.9, Python 3.11
+- Web app: FastAPI + Uvicorn; a single HTML/CSS/JS page is served directly by FastAPI
+- OCR: pytesseract + Pillow + system Tesseract
+- PDF generation: ReportLab
+- Shared API artifact: Express 5
 - DB: PostgreSQL + Drizzle ORM
 - Validation: Zod (`zod/v4`), `drizzle-zod`
 - API codegen: Orval (from OpenAPI spec)
@@ -22,23 +26,28 @@ _Replace the heading above with the project's name, and this line with one sente
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/placement-report-generator/app.py` — OCR, input validation, PDF creation, and FastAPI routes
+- `artifacts/placement-report-generator/index.html` — responsive form and browser-side validation/download flow
+- `requirements.txt` — Python runtime dependencies
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- Uploaded images and report form values are processed in memory; reports are not persisted.
+- OCR detail images populate the written-test details field so users can review and edit the result.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- Builds placement reports with organisation, role, shortlist, test, interview, compensation, and candidate-suggestion details.
+- Runs OCR on job-description and test images, then fills editable text fields.
+- Streams PDFs using the requested company, section-heading, and body typography colors and sizes.
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- Keep the PDF company title at #990000 / 22pt bold, section titles at #FFC000 / 18pt bold, and data/body text at #000000 / 16pt regular.
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- The FastAPI workflow must use the Python environment from the workspace root; artifact production runs Uvicorn rather than serving a static Vite build.
 
 ## Pointers
 

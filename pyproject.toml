@@ -1,0 +1,23 @@
+[project]
+name = "repl-nix-workspace"
+version = "0.1.0"
+description = "Add your description here"
+authors = [
+    { name = "B CHETHAN", email = "53620930-chethan2408@users.noreply.replit.com" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.162.0",
+    "pillow>=13.0.0",
+    "pytesseract>=0.3.13",
+    "python-multipart>=0.0.32",
+    "reportlab>=5.1.0",
+    "uvicorn>=0.54.0",
+]
+
+[project.scripts]
+repl-nix-workspace = "repl_nix_workspace:main"
+
+[build-system]
+requires = ["uv_build>=0.13.4,<0.14.0"]
+build-backend = "uv_build"
