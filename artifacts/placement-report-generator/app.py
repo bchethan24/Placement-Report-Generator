@@ -310,7 +310,17 @@ def build_report_pdf(report: ReportData) -> bytes:
         splitLongWords=True,
     )
 
-    sections: list[tuple[str, list[tuple[str, str]]]] = [
+    highlighted_labels = {
+        "Profile",
+        "Location",
+        "Open for Departments",
+        "CGPA Cutoff",
+        "TEST",
+        "GD",
+        "Number of Interview Rounds",
+    }
+
+    sections: list[tuple[str, list[tuple[str | None, str]]]] = [
         (
             "Position details",
             [
@@ -319,12 +329,12 @@ def build_report_pdf(report: ReportData) -> bytes:
                 ("Open for Departments", report.departments),
             ],
         ),
-        ("About the Organisation", [("About", report.about_organisation)]),
-        ("Job Description", [("Description", report.job_description)]),
+        ("About the Organisation", [(None, report.about_organisation)]),
+        ("Job Description", [(None, report.job_description)]),
         (
             "Shortlisting Process",
             [
-                ("Shortlisting", report.shortlisting_process),
+                (None, report.shortlisting_process),
                 ("CGPA Cutoff", report.cgpa_cutoff),
             ],
         ),
@@ -347,13 +357,8 @@ def build_report_pdf(report: ReportData) -> bytes:
                 ("Interview", report.interview_details or "Not provided"),
             ],
         ),
-        (
-            "Compensation & Suggestions",
-            [
-                ("Compensation", report.compensation),
-                ("Suggestions", report.suggestions or "Not provided"),
-            ],
-        ),
+        ("Compensation:", [(None, report.compensation)]),
+        ("Suggestions:", [(None, report.suggestions or "Not provided")]),
     ]
 
     story = [
@@ -369,9 +374,20 @@ def build_report_pdf(report: ReportData) -> bytes:
     for heading, entries in sections:
         story.append(Paragraph(escape(heading), section_style))
         for label, value in entries:
-            safe_label = escape(clean_pdf_text(label))
             safe_value = escape(clean_pdf_text(value)).replace("\n", "<br/>")
-            story.append(Paragraph(f"{safe_label}: {safe_value}", body_style))
+            if label is None:
+                story.append(Paragraph(safe_value, body_style))
+                continue
+
+            safe_label = escape(clean_pdf_text(label))
+            if label in highlighted_labels:
+                label_markup = (
+                    f'<font name="{bold_font}" color="#FFC000">'
+                    f"{safe_label}:</font>"
+                )
+            else:
+                label_markup = f"{safe_label}:"
+            story.append(Paragraph(f"{label_markup} {safe_value}", body_style))
         story.append(Spacer(1, 5))
 
     buffer = io.BytesIO()
