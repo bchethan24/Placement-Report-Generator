@@ -4,6 +4,7 @@ import io
 import logging
 import re
 import shutil
+import warnings
 from pathlib import Path
 from typing import Literal
 from xml.sax.saxutils import escape
@@ -22,7 +23,13 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import inch
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.platypus import HRFlowable, Paragraph, SimpleDocTemplate, Spacer
+from reportlab.platypus import (
+    HRFlowable,
+    Image as ReportLabImage,
+    Paragraph,
+    SimpleDocTemplate,
+    Spacer,
+)
 from starlette.concurrency import run_in_threadpool
 
 
@@ -50,7 +57,7 @@ class ReportData(BaseModel):
     location: str = Field(min_length=1, max_length=200)
     departments: str = Field(min_length=1, max_length=1200)
     about_organisation: str = Field(min_length=1, max_length=12000)
-    job_description: str = Field(min_length=1, max_length=18000)
+    job_description: str = Field(default="", max_length=18000)
     shortlisting_process: str = Field(min_length=1, max_length=12000)
     cgpa_cutoff: str = Field(min_length=1, max_length=120)
     test_required: Literal["Yes", "No"]
@@ -193,6 +200,11 @@ def run_ocr(image_bytes: bytes) -> str:
             status_code=415,
             detail="The uploaded file is not a readable image.",
         ) from error
+    except OSError as error:
+        raise HTTPException(
+            status_code=415,
+            detail="The uploaded file is not a readable image.",
+        ) from error
     except pytesseract.TesseractNotFoundError as error:
         raise HTTPException(
             status_code=503,
@@ -216,6 +228,79 @@ def run_ocr(image_bytes: bytes) -> str:
             detail="OCR could not process this image. Please try another file.",
         ) from error
     return text.strip()
+
+
+def prepare_report_image(image_bytes: bytes) -> bytes:
+    """Validate and normalize a single uploaded image for PDF and DOCX embedding."""
+    if not image_bytes:
+        raise HTTPException(status_code=400, detail="Choose a job description image.")
+    if len(image_bytes) > MAX_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail="This image is over 10 MB. Choose a smaller file.",
+        )
+
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", Image.DecompressionBombWarning)
+            with Image.open(io.BytesIO(image_bytes)) as source:
+                if source.format not in SUPPORTED_IMAGE_FORMATS:
+                    raise HTTPException(
+                        status_code=415,
+                        detail="Unsupported image format. Use PNG, JPG, WEBP, TIFF, or BMP.",
+                    )
+                if getattr(source, "n_frames", 1) > 1:
+                    raise HTTPException(
+                        status_code=415,
+                        detail="Animated images are not supported. Upload a single image frame.",
+                    )
+                source.load()
+                image = ImageOps.exif_transpose(source)
+                if image.mode in {"RGBA", "LA"} or "transparency" in image.info:
+                    rgba = image.convert("RGBA")
+                    flattened = Image.new("RGB", rgba.size, "white")
+                    flattened.paste(rgba, mask=rgba.getchannel("A"))
+                    image = flattened
+                else:
+                    image = image.convert("RGB")
+                image.thumbnail((2400, 2400), Image.Resampling.LANCZOS)
+
+                output = io.BytesIO()
+                if source.format == "JPEG":
+                    image.save(output, format="JPEG", quality=94, optimize=True)
+                else:
+                    image.save(output, format="PNG", optimize=True)
+                return output.getvalue()
+    except HTTPException:
+        raise
+    except (Image.DecompressionBombError, Image.DecompressionBombWarning) as error:
+        raise HTTPException(
+            status_code=413,
+            detail="This image has too many pixels to include safely.",
+        ) from error
+    except UnidentifiedImageError as error:
+        raise HTTPException(
+            status_code=415,
+            detail="The uploaded file is not a readable image.",
+        ) from error
+
+
+async def read_job_description_image(file: UploadFile) -> bytes:
+    try:
+        image_bytes = await file.read(MAX_UPLOAD_BYTES + 1)
+    finally:
+        await file.close()
+    return await run_in_threadpool(prepare_report_image, image_bytes)
+
+
+def parse_report_form(report_json: str) -> ReportData:
+    try:
+        return ReportData.model_validate_json(report_json)
+    except ValidationError as error:
+        raise HTTPException(
+            status_code=422,
+            detail=[{"msg": item["msg"]} for item in error.errors()],
+        ) from error
 
 
 @app.post("/ocr")
@@ -335,7 +420,10 @@ def get_report_sections(
     ]
 
 
-def build_report_pdf(report: ReportData) -> bytes:
+def build_report_pdf(
+    report: ReportData,
+    job_description_image: bytes | None = None,
+) -> bytes:
     regular_font, bold_font = register_pdf_fonts()
     company_style = ParagraphStyle(
         "CompanyName",
@@ -380,7 +468,23 @@ def build_report_pdf(report: ReportData) -> bytes:
     ]
     for heading, entries in get_report_sections(report):
         story.append(Paragraph(escape(heading), section_style))
+        if heading == "Job Description" and job_description_image:
+            story.extend(
+                [
+                    Spacer(1, 12),
+                    ReportLabImage(
+                        io.BytesIO(job_description_image),
+                        width=A4[0] - 1.44 * inch,
+                        height=8.5 * inch,
+                        kind="proportional",
+                        hAlign="LEFT",
+                    ),
+                    Spacer(1, 8),
+                ]
+            )
         for label, value in entries:
+            if label is None and not value.strip():
+                continue
             safe_value = escape(clean_pdf_text(value)).replace("\n", "<br/>")
             if label is None:
                 story.append(Paragraph(safe_value, body_style))
@@ -413,7 +517,10 @@ def build_report_pdf(report: ReportData) -> bytes:
     return buffer.getvalue()
 
 
-def build_report_docx(report: ReportData) -> bytes:
+def build_report_docx(
+    report: ReportData,
+    job_description_image: bytes | None = None,
+) -> bytes:
     document = Document()
     page = document.sections[0]
     page.top_margin = Inches(0.66)
@@ -447,7 +554,26 @@ def build_report_docx(report: ReportData) -> bytes:
         heading_run.font.bold = True
         heading_run.font.color.rgb = RGBColor(0xFF, 0xC0, 0)
 
+        if heading == "Job Description" and job_description_image:
+            with Image.open(io.BytesIO(job_description_image)) as source:
+                image_width, image_height = source.size
+            maximum_width_inches = 6.82
+            maximum_height_inches = 8.5
+            fitted_width_inches = min(
+                maximum_width_inches,
+                maximum_height_inches * image_width / image_height,
+            )
+            image_paragraph = document.add_paragraph()
+            image_paragraph.paragraph_format.space_before = Pt(10)
+            image_paragraph.paragraph_format.space_after = Pt(10)
+            image_paragraph.add_run().add_picture(
+                io.BytesIO(job_description_image),
+                width=Inches(fitted_width_inches),
+            )
+
         for label, value in entries:
+            if label is None and not value.strip():
+                continue
             paragraph = document.add_paragraph()
             paragraph.paragraph_format.space_after = Pt(7)
 
@@ -475,69 +601,113 @@ def build_report_docx(report: ReportData) -> bytes:
     return buffer.getvalue()
 
 
-@app.post("/reports/pdf")
-async def generate_pdf(report: ReportData) -> StreamingResponse:
+def get_report_filename(report: ReportData, extension: str) -> str:
+    company_slug = re.sub(r"[^A-Za-z0-9]+", "-", report.company_name).strip("-")
+    company_slug = (company_slug[:60] or "company").lower()
+    return f"{company_slug}-placement-report.{extension}"
+
+
+def create_streaming_report(
+    report: ReportData,
+    content: bytes,
+    extension: Literal["pdf", "docx"],
+) -> StreamingResponse:
+    media_type = (
+        "application/pdf"
+        if extension == "pdf"
+        else "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    )
+
+    def stream_content():
+        view = memoryview(content)
+        for offset in range(0, len(view), 64 * 1024):
+            yield bytes(view[offset : offset + 64 * 1024])
+
+    return StreamingResponse(
+        stream_content(),
+        media_type=media_type,
+        headers={
+            "Content-Disposition": f'attachment; filename="{get_report_filename(report, extension)}"',
+            "Content-Length": str(len(content)),
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+async def create_pdf_response(
+    report: ReportData,
+    job_description_image: bytes | None = None,
+) -> StreamingResponse:
+    if not report.job_description.strip() and job_description_image is None:
+        raise HTTPException(
+            status_code=422,
+            detail="Enter job description text or attach a job description image.",
+        )
     try:
-        pdf_bytes = await run_in_threadpool(build_report_pdf, report)
-    except ValidationError:
-        raise
+        pdf_bytes = await run_in_threadpool(
+            build_report_pdf,
+            report,
+            job_description_image,
+        )
     except Exception as error:
         logger.exception("PDF generation failed")
         raise HTTPException(
             status_code=500,
             detail="The PDF could not be generated. Check the report details and try again.",
         ) from error
-
-    company_slug = re.sub(r"[^A-Za-z0-9]+", "-", report.company_name).strip("-")
-    company_slug = (company_slug[:60] or "company").lower()
-    filename = f"{company_slug}-placement-report.pdf"
-
-    def stream_pdf():
-        view = memoryview(pdf_bytes)
-        for offset in range(0, len(view), 64 * 1024):
-            yield bytes(view[offset : offset + 64 * 1024])
-
-    return StreamingResponse(
-        stream_pdf(),
-        media_type="application/pdf",
-        headers={
-            "Content-Disposition": f'attachment; filename="{filename}"',
-            "Content-Length": str(len(pdf_bytes)),
-            "Cache-Control": "no-store",
-            "X-Content-Type-Options": "nosniff",
-        },
-    )
+    return create_streaming_report(report, pdf_bytes, "pdf")
 
 
-@app.post("/reports/docx")
-async def generate_docx(report: ReportData) -> StreamingResponse:
+@app.post("/reports/pdf")
+async def generate_pdf(report: ReportData) -> StreamingResponse:
+    return await create_pdf_response(report)
+
+
+@app.post("/reports/pdf-with-image")
+async def generate_pdf_with_image(
+    report_json: str = Form(...),
+    job_description_image: UploadFile = File(...),
+) -> StreamingResponse:
+    report = parse_report_form(report_json)
+    image_bytes = await read_job_description_image(job_description_image)
+    return await create_pdf_response(report, image_bytes)
+
+
+async def create_docx_response(
+    report: ReportData,
+    job_description_image: bytes | None = None,
+) -> StreamingResponse:
+    if not report.job_description.strip() and job_description_image is None:
+        raise HTTPException(
+            status_code=422,
+            detail="Enter job description text or attach a job description image.",
+        )
     try:
-        docx_bytes = await run_in_threadpool(build_report_docx, report)
-    except ValidationError:
-        raise
+        docx_bytes = await run_in_threadpool(
+            build_report_docx,
+            report,
+            job_description_image,
+        )
     except Exception as error:
         logger.exception("DOCX generation failed")
         raise HTTPException(
             status_code=500,
             detail="The DOCX could not be generated. Check the report details and try again.",
         ) from error
+    return create_streaming_report(report, docx_bytes, "docx")
 
-    company_slug = re.sub(r"[^A-Za-z0-9]+", "-", report.company_name).strip("-")
-    company_slug = (company_slug[:60] or "company").lower()
-    filename = f"{company_slug}-placement-report.docx"
 
-    def stream_docx():
-        view = memoryview(docx_bytes)
-        for offset in range(0, len(view), 64 * 1024):
-            yield bytes(view[offset : offset + 64 * 1024])
+@app.post("/reports/docx")
+async def generate_docx(report: ReportData) -> StreamingResponse:
+    return await create_docx_response(report)
 
-    return StreamingResponse(
-        stream_docx(),
-        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        headers={
-            "Content-Disposition": f'attachment; filename="{filename}"',
-            "Content-Length": str(len(docx_bytes)),
-            "Cache-Control": "no-store",
-            "X-Content-Type-Options": "nosniff",
-        },
-    )
+
+@app.post("/reports/docx-with-image")
+async def generate_docx_with_image(
+    report_json: str = Form(...),
+    job_description_image: UploadFile = File(...),
+) -> StreamingResponse:
+    report = parse_report_form(report_json)
+    image_bytes = await read_job_description_image(job_description_image)
+    return await create_docx_response(report, image_bytes)

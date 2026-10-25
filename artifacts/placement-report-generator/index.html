@@ -398,6 +398,70 @@
         color: var(--green);
       }
 
+      .jd-image-choice {
+        display: flex;
+        align-items: flex-start;
+        gap: 11px;
+        margin: 0 0 12px;
+        padding: 13px 15px;
+        border: 1px solid #e5e8de;
+        border-radius: 11px;
+        background: #fbfcf9;
+        cursor: pointer;
+      }
+
+      .jd-image-choice input {
+        width: 17px;
+        height: 17px;
+        flex: 0 0 auto;
+        margin: 2px 0 0;
+        accent-color: var(--green);
+      }
+
+      .jd-image-choice-copy {
+        display: grid;
+        gap: 4px;
+        min-width: 0;
+      }
+
+      .jd-image-choice-copy strong {
+        color: #26372f;
+        font-size: 12px;
+        line-height: 1.4;
+      }
+
+      .jd-image-choice-copy span {
+        color: #78847d;
+        font-size: 11px;
+        line-height: 1.5;
+      }
+
+      .upload-feedback {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .remove-job-image {
+        flex: 0 0 auto;
+        padding: 3px 0;
+        border: 0;
+        color: var(--muted);
+        background: transparent;
+        font-size: 11px;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+
+      .remove-job-image:hover {
+        color: var(--error);
+      }
+
+      .remove-job-image[hidden] {
+        display: none;
+      }
+
       .upload-working {
         display: inline-flex;
         align-items: center;
@@ -741,6 +805,85 @@
         font-style: italic;
       }
 
+      .report-preview-placeholder:empty::before {
+        content: attr(data-placeholder);
+        pointer-events: none;
+      }
+
+      .report-preview-job-image {
+        display: block;
+        width: auto;
+        max-width: 100%;
+        max-height: min(72vh, 8.5in);
+        margin: 12pt 0 10pt;
+        border: 1px solid #e4e7df;
+        border-radius: 4px;
+        object-fit: contain;
+        object-position: left top;
+      }
+
+      .report-preview-mini .report-preview-job-image {
+        max-height: 80px;
+        margin: 4pt 0;
+        border-radius: 3px;
+      }
+
+      .report-preview-image-fallback {
+        margin: 12pt 0 10pt;
+        padding: 10px 12px;
+        border: 1px dashed #d7ddd5;
+        border-radius: 6px;
+        color: #66736d;
+        background: #f8faf7;
+        font-size: 11px;
+        line-height: 1.5;
+      }
+
+      .report-preview-control {
+        color: inherit;
+        font: inherit;
+      }
+
+      .preview-editable-text {
+        border-radius: 3px;
+        cursor: text;
+        outline: none;
+      }
+
+      .preview-editable-text:hover {
+        background: #fff9e6;
+        box-shadow: 0 0 0 2px #fff9e6;
+      }
+
+      .preview-editable-text:focus {
+        background: #fffdf5;
+        box-shadow: 0 0 0 2px #e7c95f;
+      }
+
+      .preview-choice,
+      .preview-number {
+        min-width: 4.5ch;
+        padding: 0 2px;
+        border: 1px dashed transparent;
+        border-radius: 3px;
+        outline: none;
+        color: inherit;
+        background: transparent;
+        font: inherit;
+      }
+
+      .preview-choice:hover,
+      .preview-number:hover,
+      .preview-choice:focus,
+      .preview-number:focus {
+        border-color: #d6b94b;
+        background: #fffdf5;
+      }
+
+      .preview-number {
+        width: 5ch;
+      }
+
       .report-preview-mini .report-preview-company {
         margin-bottom: 8pt;
         overflow: hidden;
@@ -793,6 +936,7 @@
       }
 
       .preview-action:focus-visible,
+      .preview-dialog-edit:focus-visible,
       .preview-dialog-close:focus-visible,
       .preview-dialog-continue:focus-visible {
         outline: 3px solid rgb(23 77 61 / 28%);
@@ -837,6 +981,29 @@
 
       .preview-dialog-header {
         border-bottom: 1px solid #e8eae4;
+      }
+
+      .preview-dialog-actions {
+        display: flex;
+        flex: 0 0 auto;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .preview-dialog-edit {
+        min-height: 36px;
+        padding: 8px 12px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        color: var(--green);
+        background: #fff;
+        font-size: 11px;
+        font-weight: 750;
+      }
+
+      .preview-dialog-edit:hover {
+        border-color: #b8c8bc;
+        background: #f6f8f5;
       }
 
       .preview-dialog-heading h2 {
@@ -1040,6 +1207,25 @@
           padding: 13px 15px;
         }
 
+        .preview-dialog-header {
+          align-items: flex-start;
+          gap: 8px;
+        }
+
+        .preview-dialog-heading {
+          min-width: 0;
+        }
+
+        .preview-dialog-actions {
+          gap: 5px;
+        }
+
+        .preview-dialog-edit {
+          max-width: 120px;
+          padding: 7px 8px;
+          white-space: normal;
+        }
+
         .preview-dialog-body {
           padding: 10px;
         }
@@ -1161,8 +1347,16 @@
                 </label>
                 <textarea class="control" id="job_description" name="job_description" maxlength="18000" placeholder="Responsibilities, qualifications, and the skills the role needs." required data-required></textarea>
                 <span class="field-error" id="job_description-error" aria-live="polite"></span>
+                <span class="field-hint">Enter text here, or attach an image below. The report can include either or both.</span>
               </div>
               <div class="field full">
+                <label class="jd-image-choice" for="convert-jd-to-text">
+                  <input id="convert-jd-to-text" type="checkbox" />
+                  <span class="jd-image-choice-copy">
+                    <strong>Convert the job-description image to text (OCR)</strong>
+                    <span>Leave unchecked to place the original image below the Job Description heading. Any text you enter stays in the report.</span>
+                  </span>
+                </label>
                 <div class="upload-zone" data-upload-zone="job_description">
                   <input class="upload-input" id="job-image" type="file" accept="image/png,image/jpeg,image/webp,image/tiff,image/bmp" />
                   <div class="upload-icon" aria-hidden="true">
@@ -1171,12 +1365,15 @@
                     </svg>
                   </div>
                   <div class="upload-copy">
-                    <strong>Drop a job description image</strong>
+                    <strong>Upload a job description image</strong>
                     <span>PNG, JPG, WEBP, TIFF or BMP · up to 10 MB</span>
                   </div>
                   <button class="upload-button" type="button" data-browse="job-image">Choose image</button>
                 </div>
-                <p class="upload-status" id="job-image-status" aria-live="polite"></p>
+                <div class="upload-feedback">
+                  <p class="upload-status" id="job-image-status" aria-live="polite"></p>
+                  <button class="remove-job-image" id="remove-job-image" type="button" hidden>Remove image</button>
+                </div>
               </div>
               <div class="field full">
                 <label class="field-label" for="shortlisting_process">
@@ -1400,16 +1597,19 @@
           <header class="preview-dialog-header">
             <div class="preview-dialog-heading">
               <h2 id="report-preview-title">Placement report preview</h2>
-              <p>This updates as you edit the form. Missing required details are marked.</p>
+              <p>Choose Edit document to change text here. Changes sync to the form and downloads.</p>
             </div>
-            <button class="preview-dialog-close" id="close-report-preview" type="button" aria-label="Close report preview">×</button>
+            <div class="preview-dialog-actions">
+              <button class="preview-dialog-edit" id="toggle-preview-edit" type="button" aria-pressed="false">Edit document</button>
+              <button class="preview-dialog-close" id="close-report-preview" type="button" aria-label="Close report preview">×</button>
+            </div>
           </header>
           <div class="preview-dialog-body">
             <div class="report-preview-sheet report-preview-full" id="report-preview-full"></div>
           </div>
           <footer class="preview-dialog-footer">
-            <p>Review the content, then continue editing or close this preview to download.</p>
-            <button class="preview-dialog-continue" id="continue-editing" type="button">Continue editing</button>
+            <p id="preview-footer-copy">Review your report, then edit the form or close this preview to download.</p>
+            <button class="preview-dialog-continue" id="continue-editing" type="button">Edit in form</button>
           </footer>
         </div>
       </dialog>
@@ -1432,6 +1632,8 @@
         const miniPreview = document.getElementById("report-preview-mini");
         const fullPreview = document.getElementById("report-preview-full");
         const previewDialog = document.getElementById("report-preview-dialog");
+        const previewEditButton = document.getElementById("toggle-preview-edit");
+        const previewFooterCopy = document.getElementById("preview-footer-copy");
         const openPreviewButtons = [...document.querySelectorAll(".open-report-preview")];
         const checklistGroups = ["organisation", "role", "process", "details", "compensation"];
         const countProgress = document.querySelector('[role="progressbar"]');
@@ -1439,76 +1641,179 @@
         const progressValue = document.getElementById("progress-value");
         const progressCopy = document.getElementById("progress-copy");
         const companyName = document.getElementById("company_name");
+        const convertJdToText = document.getElementById("convert-jd-to-text");
+        const removeJobImageButton = document.getElementById("remove-job-image");
+        const jobImageStatus = document.getElementById("job-image-status");
         const testDetailsError = document.getElementById("test-details-error");
         const interviewDetails = document.getElementById("interview_details");
         const interviewDetailsError = document.getElementById("interview_details-error");
+        let jobDescriptionImage = null;
+        let jobDescriptionImageUrl = "";
+        let jobDescriptionOcrGeneration = 0;
+        let jobDescriptionOcrAppliedText = "";
+        let jobDescriptionOcrBaseText = "";
 
         const valueOf = (name) => (form.elements.namedItem(name)?.value || "").trim();
-        const previewField = (name, description) => {
+        const isJobDescriptionImageMode = () =>
+          Boolean(jobDescriptionImage && !convertJdToText.checked);
+
+        function restoreAutoOcrText() {
+          const field = document.getElementById("job_description");
+          if (
+            jobDescriptionOcrAppliedText &&
+            field.value.trim() === jobDescriptionOcrAppliedText.trim()
+          ) {
+            field.value = jobDescriptionOcrBaseText;
+            field.dispatchEvent(new Event("input", { bubbles: true }));
+          }
+          jobDescriptionOcrAppliedText = "";
+          jobDescriptionOcrBaseText = "";
+        }
+
+        function isJobDescriptionSatisfied() {
+          return Boolean(valueOf("job_description") || isJobDescriptionImageMode());
+        }
+
+        const previewField = (name, description, emptyText) => {
           const value = valueOf(name);
           return {
-            text: value || `Add ${description} in the form.`,
+            text: value || emptyText || `Add ${description} in the form.`,
             placeholder: !value,
+            emptyText: emptyText || `Add ${description} in the form.`,
           };
         };
-        const providedOrNot = (name) => valueOf(name) || "Not provided";
+        let previewEditing = false;
 
         function getPreviewSections() {
           return [
             {
               heading: "Position details",
               entries: [
-                { label: "Profile", value: previewField("profile", "the profile / role name"), highlighted: true },
-                { label: "Location", value: previewField("location", "the location"), highlighted: true },
-                { label: "Open for Departments", value: previewField("departments", "the departments"), highlighted: true },
+                { label: "Profile", field: "profile", value: previewField("profile", "the profile / role name"), highlighted: true },
+                { label: "Location", field: "location", value: previewField("location", "the location"), highlighted: true },
+                { label: "Open for Departments", field: "departments", value: previewField("departments", "the departments"), highlighted: true },
               ],
             },
             {
               heading: "About the Organisation",
-              entries: [{ value: previewField("about_organisation", "the organisation overview") }],
+              entries: [{ field: "about_organisation", value: previewField("about_organisation", "the organisation overview") }],
             },
             {
               heading: "Job Description",
-              entries: [{ value: previewField("job_description", "the job description") }],
+              entries: [{
+                field: "job_description",
+                value: previewField(
+                  "job_description",
+                  isJobDescriptionImageMode() ? "optional job description text" : "the job description",
+                  isJobDescriptionImageMode() ? "Optional text; the uploaded image is included below." : undefined,
+                ),
+              }],
             },
             {
               heading: "Shortlisting Process",
               entries: [
-                { value: previewField("shortlisting_process", "the shortlisting process") },
-                { label: "CGPA Cutoff", value: previewField("cgpa_cutoff", "the CGPA cutoff"), highlighted: true },
+                { field: "shortlisting_process", value: previewField("shortlisting_process", "the shortlisting process") },
+                { label: "CGPA Cutoff", field: "cgpa_cutoff", value: previewField("cgpa_cutoff", "the CGPA cutoff"), highlighted: true },
               ],
             },
             {
               heading: "Selection Process",
               entries: [
-                { label: "TEST", value: previewField("test_required", "whether a test is required"), highlighted: true },
-                { label: "GD", value: previewField("gd_required", "whether a group discussion is required"), highlighted: true },
-                { label: "Number of Interview Rounds", value: previewField("interview_rounds", "the number of interview rounds"), highlighted: true },
+                { label: "TEST", field: "test_required", value: previewField("test_required", "whether a test is required"), highlighted: true },
+                { label: "GD", field: "gd_required", value: previewField("gd_required", "whether a group discussion is required"), highlighted: true },
+                { label: "Number of Interview Rounds", field: "interview_rounds", value: previewField("interview_rounds", "the number of interview rounds"), highlighted: true },
               ],
             },
             {
               heading: "Test & Interview Details",
               entries: [
-                { label: "Online assessment", value: { text: providedOrNot("online_assessment") } },
-                { label: "Written test breakdown / PYQs", value: { text: providedOrNot("written_test_details") } },
-                { label: "Interview", value: { text: providedOrNot("interview_details") } },
+                { label: "Online assessment", field: "online_assessment", value: previewField("online_assessment", "the online assessment", "Not provided") },
+                { label: "Written test breakdown / PYQs", field: "written_test_details", value: previewField("written_test_details", "the written test details", "Not provided") },
+                { label: "Interview", field: "interview_details", value: previewField("interview_details", "the interview details", "Not provided") },
               ],
             },
             {
               heading: "Compensation:",
-              entries: [{ value: previewField("compensation", "the compensation") }],
+              entries: [{ field: "compensation", value: previewField("compensation", "the compensation") }],
             },
             {
               heading: "Suggestions:",
-              entries: [{ value: { text: providedOrNot("suggestions") } }],
+              entries: [{ field: "suggestions", value: previewField("suggestions", "candidate suggestions", "Not provided") }],
             },
           ];
+        }
+
+        const previewFieldLabels = {
+          company_name: "Company name",
+          profile: "Profile",
+          location: "Location",
+          departments: "Open for Departments",
+          about_organisation: "About the Organisation",
+          job_description: "Job Description",
+          shortlisting_process: "Shortlisting Process",
+          cgpa_cutoff: "CGPA Cutoff",
+          test_required: "TEST",
+          gd_required: "GD",
+          interview_rounds: "Number of Interview Rounds",
+          online_assessment: "Online assessment",
+          written_test_details: "Written test breakdown / PYQs",
+          interview_details: "Interview",
+          compensation: "Compensation",
+          suggestions: "Suggestions",
+        };
+
+        function createPreviewEditor(fieldName, emptyText, className = "") {
+          const sourceField = form.elements.namedItem(fieldName);
+          if (!sourceField) return document.createTextNode("");
+
+          if (sourceField.tagName === "SELECT") {
+            const editor = document.createElement("select");
+            editor.className = `report-preview-control preview-choice ${className}`.trim();
+            for (const option of sourceField.options) {
+              editor.add(option.cloneNode(true));
+            }
+            editor.value = sourceField.value;
+            editor.dataset.previewField = fieldName;
+            editor.setAttribute("aria-label", `Edit ${previewFieldLabels[fieldName]}`);
+            return editor;
+          }
+
+          if (sourceField.type === "number") {
+            const editor = document.createElement("input");
+            editor.type = "number";
+            editor.className = `report-preview-control preview-number ${className}`.trim();
+            editor.value = sourceField.value;
+            editor.min = sourceField.min;
+            editor.max = sourceField.max;
+            editor.step = sourceField.step;
+            editor.dataset.previewField = fieldName;
+            editor.setAttribute("aria-label", `Edit ${previewFieldLabels[fieldName]}`);
+            return editor;
+          }
+
+          const editor = document.createElement("span");
+          editor.className = `report-preview-control preview-editable-text${sourceField.value ? "" : " report-preview-placeholder"} ${className}`.trim();
+          editor.contentEditable = "true";
+          editor.setAttribute("role", "textbox");
+          editor.setAttribute("aria-label", `Edit ${previewFieldLabels[fieldName]}`);
+          editor.setAttribute("aria-multiline", sourceField.tagName === "TEXTAREA" ? "true" : "false");
+          editor.dataset.previewField = fieldName;
+          editor.dataset.previewSingleLine = sourceField.tagName === "TEXTAREA" ? "false" : "true";
+          editor.dataset.placeholder = emptyText;
+          editor.textContent = sourceField.value;
+          return editor;
         }
 
         function renderReportPreview(container, compact = false) {
           const companyHeading = document.createElement("h3");
           companyHeading.className = "report-preview-company";
-          companyHeading.textContent = valueOf("company_name") || "Company name";
+          if (previewEditing && !compact) {
+            companyHeading.append(
+              createPreviewEditor("company_name", "Company name", "report-preview-company-control"),
+            );
+          } else {
+            companyHeading.textContent = valueOf("company_name") || "Company name";
+          }
           container.replaceChildren(companyHeading);
 
           const divider = document.createElement("hr");
@@ -1524,7 +1829,34 @@
             heading.textContent = sectionData.heading;
             section.append(heading);
 
+            const attachingJobImage =
+              sectionData.heading === "Job Description" &&
+              isJobDescriptionImageMode() &&
+              Boolean(jobDescriptionImageUrl);
+            if (attachingJobImage) {
+              const image = document.createElement("img");
+              image.className = `report-preview-job-image${compact ? " is-mini" : ""}`;
+              image.src = jobDescriptionImageUrl;
+              image.alt = `Attached job description image: ${jobDescriptionImage.name}`;
+              image.decoding = "async";
+              image.addEventListener("error", () => {
+                const fallback = document.createElement("p");
+                fallback.className = "report-preview-image-fallback";
+                fallback.textContent = `${jobDescriptionImage.name} is attached and will appear in the downloaded report. This image format cannot be previewed in this browser.`;
+                image.replaceWith(fallback);
+              }, { once: true });
+              section.append(image);
+            }
+
             for (const entry of sectionData.entries) {
+              if (
+                attachingJobImage &&
+                entry.field === "job_description" &&
+                !valueOf("job_description") &&
+                !previewEditing
+              ) {
+                continue;
+              }
               const paragraph = document.createElement("p");
               paragraph.className = "report-preview-entry";
               if (entry.label) {
@@ -1534,12 +1866,16 @@
                 paragraph.append(label, document.createTextNode(" "));
               }
 
-              const value = document.createElement("span");
-              if (entry.value.placeholder) {
-                value.className = "report-preview-placeholder";
+              if (previewEditing && !compact && entry.field) {
+                paragraph.append(createPreviewEditor(entry.field, entry.value.emptyText));
+              } else {
+                const value = document.createElement("span");
+                if (entry.value.placeholder) {
+                  value.className = "report-preview-placeholder";
+                }
+                value.textContent = entry.value.text;
+                paragraph.append(value);
               }
-              value.textContent = entry.value.text;
-              paragraph.append(value);
               section.append(paragraph);
             }
             container.append(section);
@@ -1553,7 +1889,45 @@
           renderReportPreview(fullPreview);
         }
 
+        function updateMiniPreview() {
+          renderReportPreview(miniPreview, true);
+        }
+
+        function setPreviewEditing(enabled) {
+          previewEditing = enabled;
+          previewEditButton.textContent = enabled ? "Done editing" : "Edit document";
+          previewEditButton.setAttribute("aria-pressed", String(enabled));
+          previewFooterCopy.textContent = enabled
+            ? "Changes are saved to the form as you type and included in downloads."
+            : "Review your report, then edit the form or close this preview to download.";
+          renderReportPreview(fullPreview);
+        }
+
+        function syncPreviewControl(control) {
+          const fieldName = control.dataset.previewField;
+          const field = fieldName && form.elements.namedItem(fieldName);
+          if (!field) return;
+
+          if (field.tagName === "SELECT" || field.type === "number") {
+            field.value = control.value;
+          } else {
+            let text = control.innerText.replace(/\r/g, "").replace(/\n+$/g, "");
+            if (control.dataset.previewSingleLine === "true") {
+              text = text.replace(/\n+/g, " ");
+            }
+            field.value = text;
+          }
+
+          validateField(field);
+          validateConditionalDetails();
+          updateProgress();
+          updateMiniPreview();
+        }
+
         const isRequiredComplete = (field) => {
+          if (field.name === "job_description" && isJobDescriptionSatisfied()) {
+            return true;
+          }
           if (field.type === "number") {
             return field.value !== "" && field.validity.valid;
           }
@@ -1569,7 +1943,14 @@
         function validateField(field) {
           let message = "";
           const value = String(field.value || "").trim();
-          if (field.required && !value) {
+          if (
+            field.name === "job_description" &&
+            !value &&
+            isJobDescriptionImageMode()
+          ) {
+            setFieldError(field, "");
+            return true;
+          } else if (field.required && !value) {
             message = "This field is required.";
           } else if (field.type === "number" && value && !field.validity.valid) {
             message = "Enter a whole number from 0 to 20.";
@@ -1653,20 +2034,66 @@
 
         form.addEventListener("input", updateReportPreview);
         form.addEventListener("change", updateReportPreview);
+        fullPreview.addEventListener("input", (event) => {
+          const control = event.target.closest("[data-preview-field]");
+          if (control) syncPreviewControl(control);
+        });
+        fullPreview.addEventListener("change", (event) => {
+          const control = event.target.closest("[data-preview-field]");
+          if (control) syncPreviewControl(control);
+        });
+        fullPreview.addEventListener("beforeinput", (event) => {
+          const control = event.target.closest('[contenteditable="true"]');
+          if (
+            control?.dataset.previewSingleLine === "true" &&
+            ["insertParagraph", "insertLineBreak"].includes(event.inputType)
+          ) {
+            event.preventDefault();
+          }
+        });
+        fullPreview.addEventListener("paste", (event) => {
+          const control = event.target.closest('[contenteditable="true"]');
+          if (!control) return;
+          event.preventDefault();
+          let text = event.clipboardData?.getData("text/plain") || "";
+          if (control.dataset.previewSingleLine === "true") {
+            text = text.replace(/[\r\n]+/g, " ");
+          }
+          const selection = window.getSelection();
+          if (!selection?.rangeCount) return;
+          const range = selection.getRangeAt(0);
+          range.deleteContents();
+          const textNode = document.createTextNode(text);
+          range.insertNode(textNode);
+          range.setStartAfter(textNode);
+          range.collapse(true);
+          selection.removeAllRanges();
+          selection.addRange(range);
+          control.dispatchEvent(new Event("input", { bubbles: true }));
+        });
+        previewEditButton.addEventListener("click", () => {
+          setPreviewEditing(!previewEditing);
+        });
 
         for (const button of openPreviewButtons) {
           button.addEventListener("click", () => {
+            setPreviewEditing(false);
             updateReportPreview();
             previewDialog.showModal();
           });
         }
         document.getElementById("close-report-preview").addEventListener("click", () => {
+          setPreviewEditing(false);
           previewDialog.close();
         });
         previewDialog.addEventListener("click", (event) => {
-          if (event.target === previewDialog) previewDialog.close();
+          if (event.target === previewDialog) {
+            setPreviewEditing(false);
+            previewDialog.close();
+          }
         });
         document.getElementById("continue-editing").addEventListener("click", () => {
+          setPreviewEditing(false);
           previewDialog.close();
           const incompleteField = requiredFields.find((field) => !isRequiredComplete(field));
           if (incompleteField) {
@@ -1768,13 +2195,27 @@
             const contentType = format === "docx"
               ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
               : "application/pdf";
-            const response = await fetch(`/reports/${format}`, {
+            const attachJobDescriptionImage = isJobDescriptionImageMode();
+            const requestHeaders = { Accept: `${contentType}, application/json` };
+            let requestBody;
+            let endpoint = `/reports/${format}`;
+            if (attachJobDescriptionImage) {
+              endpoint = `/reports/${format}-with-image`;
+              requestBody = new FormData();
+              requestBody.append("report_json", JSON.stringify(payload));
+              requestBody.append(
+                "job_description_image",
+                jobDescriptionImage,
+                jobDescriptionImage.name,
+              );
+            } else {
+              requestHeaders["Content-Type"] = "application/json";
+              requestBody = JSON.stringify(payload);
+            }
+            const response = await fetch(endpoint, {
               method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                Accept: `${contentType}, application/json`,
-              },
-              body: JSON.stringify(payload),
+              headers: requestHeaders,
+              body: requestBody,
             });
             if (!response.ok) {
               const result = await response.json().catch(() => ({}));
@@ -1817,9 +2258,16 @@
           element.textContent = message;
         }
 
-        async function uploadForOcr(file, inputId, destinationId, purpose) {
+        async function uploadForOcr(
+          file,
+          inputId,
+          destinationId,
+          purpose,
+          jobDescriptionRequest = null,
+        ) {
           const status = document.getElementById(`${inputId}-status`);
           const field = document.getElementById(destinationId);
+          const isJobDescription = destinationId === "job_description";
           if (!file) return;
           if (file.type && !file.type.startsWith("image/")) {
             setUploadStatus(status, "Choose an image file to run OCR.", "error");
@@ -1849,9 +2297,17 @@
             if (!extracted) {
               throw new Error("No readable text was found. Try a clearer, higher-resolution image.");
             }
-            field.value = field.value.trim()
-              ? `${field.value.trim()}\n\n${extracted}`
-              : extracted;
+            if (
+              isJobDescription &&
+              (jobDescriptionRequest !== jobDescriptionOcrGeneration ||
+                !convertJdToText.checked)
+            ) {
+              return;
+            }
+            const existingText = field.value.trim();
+            if (isJobDescription) jobDescriptionOcrBaseText = existingText;
+            field.value = existingText ? `${existingText}\n\n${extracted}` : extracted;
+            if (isJobDescription) jobDescriptionOcrAppliedText = field.value;
             field.dispatchEvent(new Event("input", { bubbles: true }));
             setUploadStatus(
               status,
@@ -1859,13 +2315,97 @@
               "success",
             );
           } catch (error) {
+            if (
+              isJobDescription &&
+              (jobDescriptionRequest !== jobDescriptionOcrGeneration ||
+                !convertJdToText.checked)
+            ) {
+              return;
+            }
             setUploadStatus(
               status,
-              error instanceof Error ? error.message : "OCR could not read this image.",
+              `${error instanceof Error ? error.message : "OCR could not read this image."}${isJobDescription ? " Uncheck OCR to attach the original image instead." : ""}`,
               "error",
             );
           }
         }
+
+        async function handleJobDescriptionUpload(file) {
+          if (!file) return;
+          if (file.type && !file.type.startsWith("image/")) {
+            setUploadStatus(jobImageStatus, "Choose an image file.", "error");
+            return;
+          }
+          if (file.size > 10 * 1024 * 1024) {
+            setUploadStatus(jobImageStatus, "This image is over 10 MB. Choose a smaller file.", "error");
+            return;
+          }
+
+          jobDescriptionOcrGeneration += 1;
+          restoreAutoOcrText();
+          if (jobDescriptionImageUrl) URL.revokeObjectURL(jobDescriptionImageUrl);
+          jobDescriptionImage = file;
+          jobDescriptionImageUrl = URL.createObjectURL(file);
+          removeJobImageButton.hidden = false;
+          updateReportPreview();
+          updateProgress();
+
+          if (convertJdToText.checked) {
+            const request = ++jobDescriptionOcrGeneration;
+            await uploadForOcr(file, "job-image", "job_description", "job-description", request);
+          } else {
+            setUploadStatus(
+              jobImageStatus,
+              `${file.name} will be placed below the Job Description heading.`,
+              "success",
+            );
+          }
+        }
+
+        convertJdToText.addEventListener("change", () => {
+          if (convertJdToText.checked) {
+            if (jobDescriptionImage) {
+              const request = ++jobDescriptionOcrGeneration;
+              uploadForOcr(
+                jobDescriptionImage,
+                "job-image",
+                "job_description",
+                "job-description",
+                request,
+              );
+            } else {
+              setUploadStatus(jobImageStatus, "Upload an image to extract its text into the report.");
+            }
+          } else {
+            jobDescriptionOcrGeneration += 1;
+            restoreAutoOcrText();
+            setUploadStatus(
+              jobImageStatus,
+              jobDescriptionImage
+                ? `${jobDescriptionImage.name} will be placed below the Job Description heading.`
+                : "Upload an image to include it below the Job Description heading.",
+              jobDescriptionImage ? "success" : "",
+            );
+          }
+          updateReportPreview();
+          updateProgress();
+        });
+
+        removeJobImageButton.addEventListener("click", () => {
+          jobDescriptionOcrGeneration += 1;
+          restoreAutoOcrText();
+          if (jobDescriptionImageUrl) URL.revokeObjectURL(jobDescriptionImageUrl);
+          jobDescriptionImage = null;
+          jobDescriptionImageUrl = "";
+          removeJobImageButton.hidden = true;
+          setUploadStatus(jobImageStatus, "Job description image removed.");
+          updateReportPreview();
+          updateProgress();
+        });
+
+        window.addEventListener("beforeunload", () => {
+          if (jobDescriptionImageUrl) URL.revokeObjectURL(jobDescriptionImageUrl);
+        });
 
         const uploadConfig = [
           { input: "job-image", destination: "job_description", purpose: "job-description" },
@@ -1877,7 +2417,11 @@
           const zone = document.querySelector(`[data-upload-zone="${config.destination}"]`);
           const status = document.getElementById(`${config.input}-status`);
           input.addEventListener("change", () => {
-            uploadForOcr(input.files?.[0], config.input, config.destination, config.purpose);
+            if (config.input === "job-image") {
+              handleJobDescriptionUpload(input.files?.[0]);
+            } else {
+              uploadForOcr(input.files?.[0], config.input, config.destination, config.purpose);
+            }
             input.value = "";
           });
           document.querySelector(`[data-browse="${config.input}"]`).addEventListener("click", () => input.click());
@@ -1895,7 +2439,11 @@
           }
           zone.addEventListener("drop", (event) => {
             const file = event.dataTransfer?.files?.[0];
-            if (file) uploadForOcr(file, config.input, config.destination, config.purpose);
+            if (config.input === "job-image") {
+              handleJobDescriptionUpload(file);
+            } else if (file) {
+              uploadForOcr(file, config.input, config.destination, config.purpose);
+            }
           });
           zone.addEventListener("click", (event) => {
             if (event.target.closest("button")) return;
@@ -1906,7 +2454,7 @@
           });
           zone.setAttribute("role", "button");
           zone.setAttribute("tabindex", "0");
-          zone.setAttribute("aria-label", config.purpose === "job-description" ? "Upload a job description image for OCR" : "Upload a test image for OCR");
+          zone.setAttribute("aria-label", config.purpose === "job-description" ? "Upload a job description image" : "Upload a test image for OCR");
         }
 
         companyName.addEventListener("input", updateProgress);
