@@ -13,6 +13,8 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
 from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel, Field, ValidationError, field_validator, model_validator
+from docx import Document
+from docx.shared import Inches, Pt, RGBColor
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_LEFT
 from reportlab.lib.pagesizes import A4
@@ -37,7 +39,7 @@ Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
 
 app = FastAPI(
     title="Placement Report Generator",
-    description="Create placement reports with OCR-assisted image entry and downloadable PDFs.",
+    description="Create placement reports with OCR-assisted image entry and downloadable PDF or DOCX files.",
     version="1.0.0",
 )
 
@@ -277,50 +279,21 @@ def clean_pdf_text(value: str) -> str:
     ).replace("\r\n", "\n").replace("\r", "\n")
 
 
-def build_report_pdf(report: ReportData) -> bytes:
-    regular_font, bold_font = register_pdf_fonts()
-    company_style = ParagraphStyle(
-        "CompanyName",
-        fontName=bold_font,
-        fontSize=22,
-        leading=28,
-        textColor=colors.HexColor("#990000"),
-        alignment=TA_LEFT,
-        spaceAfter=15,
-    )
-    section_style = ParagraphStyle(
-        "SectionHeading",
-        fontName=bold_font,
-        fontSize=18,
-        leading=23,
-        textColor=colors.HexColor("#FFC000"),
-        alignment=TA_LEFT,
-        spaceBefore=11,
-        spaceAfter=7,
-        keepWithNext=True,
-    )
-    body_style = ParagraphStyle(
-        "ReportBody",
-        fontName=regular_font,
-        fontSize=16,
-        leading=22,
-        textColor=colors.black,
-        alignment=TA_LEFT,
-        spaceAfter=7,
-        splitLongWords=True,
-    )
+HIGHLIGHTED_LABELS = {
+    "Profile",
+    "Location",
+    "Open for Departments",
+    "CGPA Cutoff",
+    "TEST",
+    "GD",
+    "Number of Interview Rounds",
+}
 
-    highlighted_labels = {
-        "Profile",
-        "Location",
-        "Open for Departments",
-        "CGPA Cutoff",
-        "TEST",
-        "GD",
-        "Number of Interview Rounds",
-    }
 
-    sections: list[tuple[str, list[tuple[str | None, str]]]] = [
+def get_report_sections(
+    report: ReportData,
+) -> list[tuple[str, list[tuple[str | None, str]]]]:
+    return [
         (
             "Position details",
             [
@@ -361,6 +334,40 @@ def build_report_pdf(report: ReportData) -> bytes:
         ("Suggestions:", [(None, report.suggestions or "Not provided")]),
     ]
 
+
+def build_report_pdf(report: ReportData) -> bytes:
+    regular_font, bold_font = register_pdf_fonts()
+    company_style = ParagraphStyle(
+        "CompanyName",
+        fontName=bold_font,
+        fontSize=22,
+        leading=28,
+        textColor=colors.HexColor("#990000"),
+        alignment=TA_LEFT,
+        spaceAfter=15,
+    )
+    section_style = ParagraphStyle(
+        "SectionHeading",
+        fontName=bold_font,
+        fontSize=18,
+        leading=23,
+        textColor=colors.HexColor("#FFC000"),
+        alignment=TA_LEFT,
+        spaceBefore=11,
+        spaceAfter=7,
+        keepWithNext=True,
+    )
+    body_style = ParagraphStyle(
+        "ReportBody",
+        fontName=regular_font,
+        fontSize=16,
+        leading=22,
+        textColor=colors.black,
+        alignment=TA_LEFT,
+        spaceAfter=7,
+        splitLongWords=True,
+    )
+
     story = [
         Paragraph(escape(clean_pdf_text(report.company_name)), company_style),
         HRFlowable(
@@ -371,7 +378,7 @@ def build_report_pdf(report: ReportData) -> bytes:
             spaceAfter=8,
         ),
     ]
-    for heading, entries in sections:
+    for heading, entries in get_report_sections(report):
         story.append(Paragraph(escape(heading), section_style))
         for label, value in entries:
             safe_value = escape(clean_pdf_text(value)).replace("\n", "<br/>")
@@ -380,7 +387,7 @@ def build_report_pdf(report: ReportData) -> bytes:
                 continue
 
             safe_label = escape(clean_pdf_text(label))
-            if label in highlighted_labels:
+            if label in HIGHLIGHTED_LABELS:
                 label_markup = (
                     f'<font name="{bold_font}" color="#FFC000">'
                     f"{safe_label}:</font>"
@@ -403,6 +410,68 @@ def build_report_pdf(report: ReportData) -> bytes:
         pageCompression=1,
     )
     document.build(story)
+    return buffer.getvalue()
+
+
+def build_report_docx(report: ReportData) -> bytes:
+    document = Document()
+    page = document.sections[0]
+    page.top_margin = Inches(0.66)
+    page.bottom_margin = Inches(0.66)
+    page.left_margin = Inches(0.72)
+    page.right_margin = Inches(0.72)
+
+    normal_style = document.styles["Normal"]
+    normal_style.font.name = "Arial"
+    normal_style.font.size = Pt(16)
+    normal_style.font.color.rgb = RGBColor(0, 0, 0)
+    normal_style.paragraph_format.space_after = Pt(7)
+    normal_style.paragraph_format.line_spacing = 1.375
+
+    company = document.add_paragraph()
+    company.paragraph_format.space_after = Pt(15)
+    company_run = company.add_run(clean_pdf_text(report.company_name))
+    company_run.font.name = "Arial"
+    company_run.font.size = Pt(22)
+    company_run.font.bold = True
+    company_run.font.color.rgb = RGBColor(0x99, 0, 0)
+
+    for heading, entries in get_report_sections(report):
+        section_heading = document.add_paragraph()
+        section_heading.paragraph_format.space_before = Pt(11)
+        section_heading.paragraph_format.space_after = Pt(7)
+        section_heading.paragraph_format.keep_with_next = True
+        heading_run = section_heading.add_run(clean_pdf_text(heading))
+        heading_run.font.name = "Arial"
+        heading_run.font.size = Pt(18)
+        heading_run.font.bold = True
+        heading_run.font.color.rgb = RGBColor(0xFF, 0xC0, 0)
+
+        for label, value in entries:
+            paragraph = document.add_paragraph()
+            paragraph.paragraph_format.space_after = Pt(7)
+
+            if label is not None:
+                label_run = paragraph.add_run(f"{clean_pdf_text(label)}:")
+                label_run.font.name = "Arial"
+                label_run.font.size = Pt(16)
+                if label in HIGHLIGHTED_LABELS:
+                    label_run.font.bold = True
+                    label_run.font.color.rgb = RGBColor(0xFF, 0xC0, 0)
+                paragraph.add_run(" ")
+
+            for index, line in enumerate(clean_pdf_text(value).split("\n")):
+                if index:
+                    paragraph.add_run().add_break()
+                body_run = paragraph.add_run(line)
+                body_run.font.name = "Arial"
+                body_run.font.size = Pt(16)
+                body_run.font.color.rgb = RGBColor(0, 0, 0)
+
+    document.core_properties.title = f"{report.company_name} - Placement Report"
+    document.core_properties.author = "Placement Report Generator"
+    buffer = io.BytesIO()
+    document.save(buffer)
     return buffer.getvalue()
 
 
@@ -434,6 +503,40 @@ async def generate_pdf(report: ReportData) -> StreamingResponse:
         headers={
             "Content-Disposition": f'attachment; filename="{filename}"',
             "Content-Length": str(len(pdf_bytes)),
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+@app.post("/reports/docx")
+async def generate_docx(report: ReportData) -> StreamingResponse:
+    try:
+        docx_bytes = await run_in_threadpool(build_report_docx, report)
+    except ValidationError:
+        raise
+    except Exception as error:
+        logger.exception("DOCX generation failed")
+        raise HTTPException(
+            status_code=500,
+            detail="The DOCX could not be generated. Check the report details and try again.",
+        ) from error
+
+    company_slug = re.sub(r"[^A-Za-z0-9]+", "-", report.company_name).strip("-")
+    company_slug = (company_slug[:60] or "company").lower()
+    filename = f"{company_slug}-placement-report.docx"
+
+    def stream_docx():
+        view = memoryview(docx_bytes)
+        for offset in range(0, len(view), 64 * 1024):
+            yield bytes(view[offset : offset + 64 * 1024])
+
+    return StreamingResponse(
+        stream_docx(),
+        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Content-Length": str(len(docx_bytes)),
             "Cache-Control": "no-store",
             "X-Content-Type-Options": "nosniff",
         },

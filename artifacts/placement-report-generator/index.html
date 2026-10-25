@@ -11,7 +11,7 @@
     <meta property="og:title" content="Placement Report Generator" />
     <meta
       property="og:description"
-      content="Build a placement report with OCR-assisted entry and a styled PDF download."
+      content="Build a placement report with OCR-assisted entry and styled PDF or DOCX downloads."
     />
     <meta property="og:type" content="website" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -535,6 +535,27 @@
         height: 16px;
       }
 
+      .download-actions {
+        display: flex;
+        flex: 0 0 auto;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .secondary-button {
+        border: 1px solid var(--line);
+        color: var(--green);
+        background: #fff;
+        box-shadow: none;
+      }
+
+      .secondary-button:hover:not(:disabled) {
+        border-color: var(--green);
+        color: var(--green-dark);
+        background: #f6f8f5;
+        box-shadow: none;
+      }
+
       .form-message {
         display: none;
         margin: 17px 0 0;
@@ -876,6 +897,11 @@
           width: 100%;
         }
 
+        .download-actions {
+          width: 100%;
+          flex-direction: column;
+        }
+
         .aside {
           grid-template-columns: 1fr;
         }
@@ -1158,15 +1184,24 @@
 
           <div class="submit-row">
             <p class="submit-note">
-              Required fields are marked with an asterisk. You can review and edit
-              all OCR text before creating the PDF.
+              Required fields are marked with an asterisk. Review and edit OCR
+              text before downloading your report.
             </p>
-            <button class="primary-button" id="generate-button" type="submit">
-              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                <path d="M10 2.5v10m0 0 3.4-3.4M10 12.5 6.6 9.1M4 13.5v2A1.5 1.5 0 0 0 5.5 17h9a1.5 1.5 0 0 0 1.5-1.5v-2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
-              <span>Generate &amp; Download PDF</span>
-            </button>
+            <div class="download-actions">
+              <button class="primary-button download-button" id="download-pdf" type="submit" name="format" value="pdf">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M10 2.5v10m0 0 3.4-3.4M10 12.5 6.6 9.1M4 13.5v2A1.5 1.5 0 0 0 5.5 17h9a1.5 1.5 0 0 0 1.5-1.5v-2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span>Generate &amp; Download PDF</span>
+              </button>
+              <button class="primary-button secondary-button download-button" id="download-docx" type="submit" name="format" value="docx">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M5 2.5h6l4 4v10A1.5 1.5 0 0 1 13.5 18h-8A1.5 1.5 0 0 1 4 16.5v-12A2 2 0 0 1 6 2.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+                  <path d="M11 2.8v4h3.7M7 11h6M7 14h6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+                </svg>
+                <span>Generate &amp; Download DOCX</span>
+              </button>
+            </div>
           </div>
           <p class="form-message" id="form-message" role="status" aria-live="polite"></p>
         </form>
@@ -1192,9 +1227,9 @@
             </ul>
           </section>
 
-          <section class="pdf-preview" aria-label="PDF style preview">
+          <section class="pdf-preview" aria-label="Report style preview">
             <div class="preview-label">
-              <span>PDF style preview</span>
+              <span>Report style preview</span>
               <span class="preview-file" aria-hidden="true">
                 <svg viewBox="0 0 20 20" fill="none">
                   <path d="M5 2.5h6l4 4v10A1.5 1.5 0 0 1 13.5 18h-8A1.5 1.5 0 0 1 4 16.5v-12A2 2 0 0 1 6 2.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
@@ -1227,15 +1262,18 @@
       </div>
 
       <footer class="footer-note">
-        Built for clear, consistent placement communication. Your form contents
-        are processed only when you request a PDF.
+      Built for clear, consistent placement communication. Your form contents
+      are processed only when you request a download.
       </footer>
     </main>
 
     <script>
       (() => {
         const form = document.getElementById("report-form");
-        const submitButton = document.getElementById("generate-button");
+        const downloadButtons = [...form.querySelectorAll(".download-button")];
+        const originalButtonMarkup = new Map(
+          downloadButtons.map((button) => [button, button.innerHTML]),
+        );
         const formMessage = document.getElementById("form-message");
         const requiredFields = [...form.querySelectorAll("[data-required]")];
         const checklistGroups = ["organisation", "role", "process", "details", "compensation"];
@@ -1404,6 +1442,10 @@
           showMessage("");
           if (!validateForm()) return;
 
+          const format = event.submitter?.value === "docx" ? "docx" : "pdf";
+          const activeButton = downloadButtons.find(
+            (button) => button.value === format,
+          );
           const payload = {
             company_name: valueOf("company_name"),
             profile: valueOf("profile"),
@@ -1423,12 +1465,22 @@
             compensation: valueOf("compensation"),
           };
 
-          submitButton.disabled = true;
-          submitButton.innerHTML = '<span class="spinner" aria-hidden="true"></span><span>Preparing your PDF…</span>';
+          downloadButtons.forEach((button) => {
+            button.disabled = true;
+          });
+          if (activeButton) {
+            activeButton.innerHTML = `<span class="spinner" aria-hidden="true"></span><span>Preparing your ${format.toUpperCase()}…</span>`;
+          }
           try {
-            const response = await fetch("/reports/pdf", {
+            const contentType = format === "docx"
+              ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              : "application/pdf";
+            const response = await fetch(`/reports/${format}`, {
               method: "POST",
-              headers: { "Content-Type": "application/json", Accept: "application/pdf, application/json" },
+              headers: {
+                "Content-Type": "application/json",
+                Accept: `${contentType}, application/json`,
+              },
               body: JSON.stringify(payload),
             });
             if (!response.ok) {
@@ -1439,26 +1491,31 @@
               throw new Error(detail || "The report could not be generated. Please try again.");
             }
 
-            const pdfBlob = await response.blob();
+            const reportBlob = await response.blob();
             const companySlug = payload.company_name
               .toLowerCase()
               .replace(/[^a-z0-9]+/g, "-")
               .replace(/^-|-$/g, "")
               .slice(0, 60) || "company";
-            const downloadUrl = URL.createObjectURL(pdfBlob);
+            const downloadUrl = URL.createObjectURL(reportBlob);
             const link = document.createElement("a");
             link.href = downloadUrl;
-            link.download = `${companySlug}-placement-report.pdf`;
+            link.download = `${companySlug}-placement-report.${format}`;
             document.body.appendChild(link);
             link.click();
             link.remove();
             window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
-            showMessage("Your placement report is ready and has been downloaded.", true);
+            showMessage(
+              `Your ${format.toUpperCase()} placement report is ready and has been downloaded.`,
+              true,
+            );
           } catch (error) {
             showMessage(error instanceof Error ? error.message : "The report could not be generated. Please try again.");
           } finally {
-            submitButton.disabled = false;
-            submitButton.innerHTML = '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 2.5v10m0 0 3.4-3.4M10 12.5 6.6 9.1M4 13.5v2A1.5 1.5 0 0 0 5.5 17h9a1.5 1.5 0 0 0 1.5-1.5v-2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Generate &amp; Download PDF</span>';
+            downloadButtons.forEach((button) => {
+              button.disabled = false;
+              button.innerHTML = originalButtonMarkup.get(button);
+            });
           }
         });
 
