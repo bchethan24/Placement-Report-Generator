@@ -538,7 +538,9 @@
       .download-actions {
         display: flex;
         flex: 0 0 auto;
+        flex-wrap: wrap;
         align-items: center;
+        justify-content: flex-end;
         gap: 10px;
       }
 
@@ -551,6 +553,20 @@
 
       .secondary-button:hover:not(:disabled) {
         border-color: var(--green);
+        color: var(--green-dark);
+        background: #f6f8f5;
+        box-shadow: none;
+      }
+
+      .preview-trigger-button {
+        border: 1px solid var(--line);
+        color: var(--ink);
+        background: #fff;
+        box-shadow: none;
+      }
+
+      .preview-trigger-button:hover:not(:disabled) {
+        border-color: #b8c8bc;
         color: var(--green-dark);
         background: #f6f8f5;
         box-shadow: none;
@@ -677,8 +693,9 @@
 
       .pdf-preview {
         position: relative;
+        display: grid;
+        gap: 12px;
         overflow: hidden;
-        min-height: 186px;
         padding: 17px;
         border: 1px solid rgb(23 77 61 / 9%);
         border-radius: 14px;
@@ -713,48 +730,227 @@
         height: 17px;
       }
 
-      .preview-company {
+      .report-preview-sheet {
+        width: 100%;
+        margin: 0 auto;
+        padding: 30px;
+        border: 1px solid #e8e8e2;
+        border-radius: 8px;
+        color: #000;
+        background: #fff;
+        box-shadow: 0 8px 24px rgb(28 35 29 / 7%);
+      }
+
+      .report-preview-mini {
+        max-height: 225px;
         overflow: hidden;
-        margin: 17px 0 10px;
-        color: var(--red);
-        font-family: Georgia, "Times New Roman", serif;
-        font-size: 18px;
+        padding: 15px;
+      }
+
+      .report-preview-company {
+        margin: 0 0 14pt;
+        color: #990000;
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 22pt;
         font-weight: 700;
+        line-height: 1.25;
+        overflow-wrap: anywhere;
+      }
+
+      .report-preview-divider {
+        margin: 0 0 8pt;
+        border: 0;
+        border-top: 1px solid #e4e7df;
+      }
+
+      .report-preview-section {
+        margin: 11pt 0 0;
+        break-inside: avoid;
+      }
+
+      .report-preview-section-title {
+        margin: 0 0 7pt;
+        color: #ffc000;
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 18pt;
+        font-weight: 700;
+        line-height: 23pt;
+        overflow-wrap: anywhere;
+      }
+
+      .report-preview-entry {
+        margin: 0 0 7pt;
+        color: #000;
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 16pt;
+        font-weight: 400;
+        line-height: 22pt;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+
+      .report-preview-label.is-highlighted {
+        color: #ffc000;
+        font-weight: 700;
+      }
+
+      .report-preview-placeholder {
+        color: #8a928c;
+        font-style: italic;
+      }
+
+      .report-preview-mini .report-preview-company {
+        margin-bottom: 8pt;
+        overflow: hidden;
+        font-size: 12pt;
         text-overflow: ellipsis;
         white-space: nowrap;
       }
 
-      .preview-line {
-        height: 4px;
-        margin: 6px 0;
-        border-radius: 3px;
-        background: #dfe4dc;
+      .report-preview-mini .report-preview-divider {
+        margin-bottom: 4pt;
       }
 
-      .preview-line.short {
-        width: 68%;
+      .report-preview-mini .report-preview-section {
+        margin-top: 6pt;
       }
 
-      .preview-section {
-        margin: 13px 0 7px;
-        color: #bf8e1d;
-        font-size: 10px;
-        font-weight: 800;
+      .report-preview-mini .report-preview-section-title {
+        margin-bottom: 3pt;
+        font-size: 9pt;
+        line-height: 1.25;
       }
 
-      .preview-foot {
+      .report-preview-mini .report-preview-entry {
+        display: -webkit-box;
+        overflow: hidden;
+        margin-bottom: 3pt;
+        font-size: 8pt;
+        line-height: 1.3;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+      }
+
+      .preview-action {
+        justify-self: start;
+        min-height: 34px;
+        padding: 8px 11px;
+        border: 1px solid rgb(23 77 61 / 16%);
+        border-radius: 8px;
+        color: var(--green);
+        background: #fff;
+        font-size: 11px;
+        font-weight: 750;
+        transition: background 150ms ease, border-color 150ms ease;
+      }
+
+      .preview-action:hover {
+        border-color: rgb(23 77 61 / 32%);
+        background: #f3f7f3;
+      }
+
+      .preview-action:focus-visible,
+      .preview-dialog-close:focus-visible,
+      .preview-dialog-continue:focus-visible {
+        outline: 3px solid rgb(23 77 61 / 28%);
+        outline-offset: 3px;
+      }
+
+      .report-preview-dialog {
+        width: min(960px, calc(100vw - 28px));
+        max-width: none;
+        max-height: 92vh;
+        max-height: 92dvh;
+        overflow: hidden;
+        padding: 0;
+        border: 1px solid #e3e6df;
+        border-radius: 18px;
+        color: var(--ink);
+        background: #f3f4ef;
+        box-shadow: 0 24px 80px rgb(12 25 18 / 28%);
+      }
+
+      .report-preview-dialog::backdrop {
+        background: rgb(12 25 18 / 58%);
+        backdrop-filter: blur(3px);
+      }
+
+      .preview-dialog-layout {
+        display: flex;
+        max-height: 92vh;
+        max-height: 92dvh;
+        flex-direction: column;
+      }
+
+      .preview-dialog-header,
+      .preview-dialog-footer {
         display: flex;
         align-items: center;
-        gap: 7px;
-        margin-top: 15px;
-        color: #68766f;
-        font-size: 10px;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 16px 22px;
+        background: #fff;
       }
 
-      .preview-foot svg {
-        width: 13px;
-        height: 13px;
-        color: var(--success);
+      .preview-dialog-header {
+        border-bottom: 1px solid #e8eae4;
+      }
+
+      .preview-dialog-heading h2 {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 780;
+      }
+
+      .preview-dialog-heading p,
+      .preview-dialog-footer p {
+        margin: 4px 0 0;
+        color: var(--muted);
+        font-size: 11px;
+        line-height: 1.5;
+      }
+
+      .preview-dialog-close {
+        display: grid;
+        width: 36px;
+        height: 36px;
+        flex: 0 0 auto;
+        place-items: center;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        color: var(--ink);
+        background: #fff;
+        font-size: 20px;
+        line-height: 1;
+      }
+
+      .preview-dialog-body {
+        overflow: auto;
+        padding: 22px;
+        overscroll-behavior: contain;
+      }
+
+      .report-preview-full {
+        max-width: 794px;
+        min-height: 900px;
+        padding: clamp(28px, 6vw, 64px) clamp(24px, 7vw, 70px);
+      }
+
+      .preview-dialog-footer {
+        border-top: 1px solid #e8eae4;
+      }
+
+      .preview-dialog-continue {
+        min-height: 40px;
+        flex: 0 0 auto;
+        padding: 9px 14px;
+        border: 0;
+        border-radius: 9px;
+        color: #fff;
+        background: var(--green);
+        font-size: 12px;
+        font-weight: 750;
       }
 
       .help-card {
@@ -845,7 +1041,7 @@
         }
 
         .pdf-preview {
-          min-height: 175px;
+          min-height: auto;
         }
       }
 
@@ -900,6 +1096,31 @@
         .download-actions {
           width: 100%;
           flex-direction: column;
+        }
+
+        .download-actions .primary-button {
+          width: 100%;
+        }
+
+        .preview-action {
+          justify-self: stretch;
+        }
+
+        .preview-dialog-header,
+        .preview-dialog-footer {
+          padding: 13px 15px;
+        }
+
+        .preview-dialog-body {
+          padding: 10px;
+        }
+
+        .report-preview-full {
+          min-height: 600px;
+        }
+
+        .preview-dialog-footer p {
+          display: none;
         }
 
         .aside {
@@ -1188,6 +1409,9 @@
               text before downloading your report.
             </p>
             <div class="download-actions">
+              <button class="primary-button preview-trigger-button open-report-preview" type="button" aria-haspopup="dialog" aria-controls="report-preview-dialog">
+                <span>Preview report</span>
+              </button>
               <button class="primary-button download-button" id="download-pdf" type="submit" name="format" value="pdf">
                 <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
                   <path d="M10 2.5v10m0 0 3.4-3.4M10 12.5 6.6 9.1M4 13.5v2A1.5 1.5 0 0 0 5.5 17h9a1.5 1.5 0 0 0 1.5-1.5v-2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
@@ -1227,9 +1451,9 @@
             </ul>
           </section>
 
-          <section class="pdf-preview" aria-label="Report style preview">
+          <section class="pdf-preview" aria-label="Live report preview">
             <div class="preview-label">
-              <span>Report style preview</span>
+              <span>Live document preview</span>
               <span class="preview-file" aria-hidden="true">
                 <svg viewBox="0 0 20 20" fill="none">
                   <path d="M5 2.5h6l4 4v10A1.5 1.5 0 0 1 13.5 18h-8A1.5 1.5 0 0 1 4 16.5v-12A2 2 0 0 1 6 2.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
@@ -1237,18 +1461,10 @@
                 </svg>
               </span>
             </div>
-            <p class="preview-company" id="preview-company">Company name</p>
-            <div class="preview-line"></div>
-            <div class="preview-line short"></div>
-            <p class="preview-section">Position details</p>
-            <div class="preview-line"></div>
-            <div class="preview-line short"></div>
-            <div class="preview-foot">
-              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <path d="m3 8.2 3.1 3.1L13 4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
-              <span>Formatted and ready to share</span>
-            </div>
+            <div class="report-preview-sheet report-preview-mini" id="report-preview-mini"></div>
+            <button class="preview-action open-report-preview" type="button" aria-haspopup="dialog" aria-controls="report-preview-dialog">
+              Open full preview
+            </button>
           </section>
 
           <section class="help-card">
@@ -1260,6 +1476,25 @@
           </section>
         </aside>
       </div>
+
+      <dialog class="report-preview-dialog" id="report-preview-dialog" aria-labelledby="report-preview-title">
+        <div class="preview-dialog-layout">
+          <header class="preview-dialog-header">
+            <div class="preview-dialog-heading">
+              <h2 id="report-preview-title">Placement report preview</h2>
+              <p>This updates as you edit the form. Missing required details are marked.</p>
+            </div>
+            <button class="preview-dialog-close" id="close-report-preview" type="button" aria-label="Close report preview">×</button>
+          </header>
+          <div class="preview-dialog-body">
+            <div class="report-preview-sheet report-preview-full" id="report-preview-full"></div>
+          </div>
+          <footer class="preview-dialog-footer">
+            <p>Review the content, then continue editing or close this preview to download.</p>
+            <button class="preview-dialog-continue" id="continue-editing" type="button">Continue editing</button>
+          </footer>
+        </div>
+      </dialog>
 
       <footer class="footer-note">
       Built for clear, consistent placement communication. Your form contents
@@ -1276,6 +1511,10 @@
         );
         const formMessage = document.getElementById("form-message");
         const requiredFields = [...form.querySelectorAll("[data-required]")];
+        const miniPreview = document.getElementById("report-preview-mini");
+        const fullPreview = document.getElementById("report-preview-full");
+        const previewDialog = document.getElementById("report-preview-dialog");
+        const openPreviewButtons = [...document.querySelectorAll(".open-report-preview")];
         const checklistGroups = ["organisation", "role", "process", "details", "compensation"];
         const countProgress = document.querySelector('[role="progressbar"]');
         const progressFill = document.getElementById("progress-fill");
@@ -1287,6 +1526,115 @@
         const interviewDetailsError = document.getElementById("interview_details-error");
 
         const valueOf = (name) => (form.elements.namedItem(name)?.value || "").trim();
+        const previewField = (name, description) => {
+          const value = valueOf(name);
+          return {
+            text: value || `Add ${description} in the form.`,
+            placeholder: !value,
+          };
+        };
+        const providedOrNot = (name) => valueOf(name) || "Not provided";
+
+        function getPreviewSections() {
+          return [
+            {
+              heading: "Position details",
+              entries: [
+                { label: "Profile", value: previewField("profile", "the profile / role name"), highlighted: true },
+                { label: "Location", value: previewField("location", "the location"), highlighted: true },
+                { label: "Open for Departments", value: previewField("departments", "the departments"), highlighted: true },
+              ],
+            },
+            {
+              heading: "About the Organisation",
+              entries: [{ value: previewField("about_organisation", "the organisation overview") }],
+            },
+            {
+              heading: "Job Description",
+              entries: [{ value: previewField("job_description", "the job description") }],
+            },
+            {
+              heading: "Shortlisting Process",
+              entries: [
+                { value: previewField("shortlisting_process", "the shortlisting process") },
+                { label: "CGPA Cutoff", value: previewField("cgpa_cutoff", "the CGPA cutoff"), highlighted: true },
+              ],
+            },
+            {
+              heading: "Selection Process",
+              entries: [
+                { label: "TEST", value: previewField("test_required", "whether a test is required"), highlighted: true },
+                { label: "GD", value: previewField("gd_required", "whether a group discussion is required"), highlighted: true },
+                { label: "Number of Interview Rounds", value: previewField("interview_rounds", "the number of interview rounds"), highlighted: true },
+              ],
+            },
+            {
+              heading: "Test & Interview Details",
+              entries: [
+                { label: "Online assessment", value: { text: providedOrNot("online_assessment") } },
+                { label: "Written test breakdown / PYQs", value: { text: providedOrNot("written_test_details") } },
+                { label: "Interview", value: { text: providedOrNot("interview_details") } },
+              ],
+            },
+            {
+              heading: "Compensation:",
+              entries: [{ value: previewField("compensation", "the compensation") }],
+            },
+            {
+              heading: "Suggestions:",
+              entries: [{ value: { text: providedOrNot("suggestions") } }],
+            },
+          ];
+        }
+
+        function renderReportPreview(container, compact = false) {
+          const companyHeading = document.createElement("h3");
+          companyHeading.className = "report-preview-company";
+          companyHeading.textContent = valueOf("company_name") || "Company name";
+          container.replaceChildren(companyHeading);
+
+          const divider = document.createElement("hr");
+          divider.className = "report-preview-divider";
+          container.append(divider);
+
+          for (const sectionData of getPreviewSections()) {
+            const section = document.createElement("section");
+            section.className = "report-preview-section";
+
+            const heading = document.createElement("h4");
+            heading.className = "report-preview-section-title";
+            heading.textContent = sectionData.heading;
+            section.append(heading);
+
+            for (const entry of sectionData.entries) {
+              const paragraph = document.createElement("p");
+              paragraph.className = "report-preview-entry";
+              if (entry.label) {
+                const label = document.createElement("span");
+                label.className = `report-preview-label${entry.highlighted ? " is-highlighted" : ""}`;
+                label.textContent = `${entry.label}:`;
+                paragraph.append(label, document.createTextNode(" "));
+              }
+
+              const value = document.createElement("span");
+              if (entry.value.placeholder) {
+                value.className = "report-preview-placeholder";
+              }
+              value.textContent = entry.value.text;
+              paragraph.append(value);
+              section.append(paragraph);
+            }
+            container.append(section);
+          }
+
+          container.setAttribute("data-preview-mode", compact ? "compact" : "full");
+        }
+
+        function updateReportPreview() {
+          renderReportPreview(miniPreview, true);
+          renderReportPreview(fullPreview);
+        }
+
         const isRequiredComplete = (field) => {
           if (field.type === "number") {
             return field.value !== "" && field.validity.valid;
@@ -1383,9 +1731,36 @@
             item.classList.toggle("is-done", groupComplete(groupName));
           }
 
-          const company = valueOf("company_name");
-          document.getElementById("preview-company").textContent = company || "Company name";
         }
+
+        form.addEventListener("input", updateReportPreview);
+        form.addEventListener("change", updateReportPreview);
+
+        for (const button of openPreviewButtons) {
+          button.addEventListener("click", () => {
+            updateReportPreview();
+            previewDialog.showModal();
+          });
+        }
+        document.getElementById("close-report-preview").addEventListener("click", () => {
+          previewDialog.close();
+        });
+        previewDialog.addEventListener("click", (event) => {
+          if (event.target === previewDialog) previewDialog.close();
+        });
+        document.getElementById("continue-editing").addEventListener("click", () => {
+          previewDialog.close();
+          const incompleteField = requiredFields.find((field) => !isRequiredComplete(field));
+          if (incompleteField) {
+            incompleteField.focus({ preventScroll: true });
+            incompleteField.scrollIntoView({ behavior: "smooth", block: "center" });
+          } else {
+            document.getElementById("download-pdf").scrollIntoView({
+              behavior: "smooth",
+              block: "center",
+            });
+          }
+        });
 
         for (const field of requiredFields) {
           field.addEventListener("input", () => {
@@ -1618,6 +1993,7 @@
 
         companyName.addEventListener("input", updateProgress);
         updateProgress();
+        updateReportPreview();
       })();
     </script>
   </body>
