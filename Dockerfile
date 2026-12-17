@@ -9,13 +9,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app
 
 RUN pip install --no-cache-dir \
-    fastapi \
-    uvicorn \
-    pillow \
-    pytesseract \
-    python-multipart \
-    python-docx \
-    reportlab
+    fastapi uvicorn pillow pytesseract \
+    python-multipart python-docx reportlab
 
 COPY artifacts/placement-report-generator/ /app/
 
